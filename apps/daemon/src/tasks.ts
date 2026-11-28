@@ -6,6 +6,7 @@ import {
   ulid,
   isSystemActor,
   canTransition,
+  ActorSchema,
   TaskStateSchema,
   type TaskState,
   type Actor,
@@ -62,6 +63,14 @@ export interface CompletionClaimRecord {
   claimed_at: string;
   claim_text: string | null;
   evidence_state: string;
+}
+
+export interface TaskCommentRecord {
+  id: string;
+  task_id: string;
+  author: Actor;
+  body: string;
+  ts: string;
 }
 
 export const CreateTaskInputSchema = z.object({
@@ -312,6 +321,106 @@ export class LocalTaskStore {
     return this.db
       .prepare('SELECT * FROM completion_claims WHERE task_id = ? ORDER BY claimed_at DESC')
       .all(taskId) as CompletionClaimRecord[];
+  }
+
+  /**
+   * Append a redacted local task comment, persist it to coordination_events so
+   * reads are immediate and compaction-safe, and emit task.commented.
+   */
+  addComment(taskId: string, body: string, author?: Actor | string): TaskCommentRecord {
+    const parsedBody = parseInput(
+      z
+        .string()
+        .min(1)
+        .max(8000)
+        .refine((v) => v.trim().length > 0, 'comment body must not be blank'),
+      body,
+    );
+    const resolvedAuthor: Actor =
+      author === undefined
+        ? this.options.actor
+        : typeof author === 'string'
+          ? { user_id: parseInput(z.string().trim().min(1).max(200), author), agent: null }
+          : parseInput(ActorSchema, author);
+
+    const task = this.requireTask(taskId);
+    const id = makeId('comment');
+    const ts = new Date().toISOString();
+    const redactedBody = redact(parsedBody);
+    const envelope = draftEvent(this.options.source, {
+      type: 'task.commented',
+      actor: resolvedAuthor,
+      taskId: task.task_id,
+      ...(task.repo_id ? { repoId: task.repo_id } : {}),
+      ts,
+      privacy: 'metadata',
+      payload: {
+        comment_id: id,
+        author: resolvedAuthor,
+        body: redactedBody,
+      },
+    });
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO coordination_events
+           (event_id, v, device_id, project_id, repo_id, session_id, task_id, seq, ts, type,
+            actor, payload, privacy, received_at)
+         VALUES
+           (@event_id, @v, @device_id, @project_id, @repo_id, @session_id, @task_id, @seq, @ts, @type,
+            @actor, @payload, @privacy, @received_at)`,
+      )
+      .run({
+        event_id: envelope.event_id,
+        v: envelope.v,
+        device_id: envelope.device_id,
+        project_id: envelope.project_id,
+        repo_id: envelope.repo_id ?? null,
+        session_id: envelope.session_id ?? null,
+        task_id: envelope.task_id ?? null,
+        seq: envelope.seq ?? null,
+        ts: envelope.ts,
+        type: envelope.type,
+        actor: JSON.stringify(envelope.actor),
+        payload: JSON.stringify(envelope.payload),
+        privacy: envelope.privacy,
+        received_at: ts,
+      });
+    this.options.emit?.(envelope);
+    return { id, task_id: taskId, author: resolvedAuthor, body: redactedBody, ts };
+  }
+
+  /** List task comments from coordination_events in chronological order. */
+  listComments(taskId: string, limit = 200): TaskCommentRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT event_id, task_id, ts, actor, payload
+           FROM coordination_events
+          WHERE task_id = ? AND type = 'task.commented'
+          ORDER BY julianday(ts) ASC, event_id ASC
+          LIMIT ?`,
+      )
+      .all(taskId, limit) as {
+      event_id: string;
+      task_id: string;
+      ts: string;
+      actor: string;
+      payload: string;
+    }[];
+    return rows.map((row) => {
+      const payload = JSON.parse(row.payload) as Record<string, unknown>;
+      const rawActor = payload.author ?? JSON.parse(row.actor);
+      const parsedAuthor = ActorSchema.safeParse(rawActor);
+      const author: Actor = parsedAuthor.success
+        ? parsedAuthor.data
+        : this.options.actor;
+      return {
+        id: typeof payload.comment_id === 'string' ? payload.comment_id : row.event_id,
+        task_id: row.task_id,
+        author,
+        body: redact(typeof payload.body === 'string' ? payload.body : ''),
+        ts: row.ts,
+      };
+    });
   }
 
   private hasPassingValidation(taskId: string): boolean {

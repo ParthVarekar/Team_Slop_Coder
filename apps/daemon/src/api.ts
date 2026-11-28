@@ -1,7 +1,13 @@
 import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { PROTOCOL_VERSION, TaskStateSchema, type AgentInfo, type Privacy } from '@weft/protocol';
+import {
+  ActorSchema,
+  PROTOCOL_VERSION,
+  TaskStateSchema,
+  type AgentInfo,
+  type Privacy,
+} from '@weft/protocol';
 import {
   translateHook,
   AdapterError,
@@ -60,7 +66,8 @@ import { MergeExecutorError } from './merge-executor.js';
 import { evaluateContractGates, type ContractGateConfig } from './contract-gates.js';
 import { draftEvent } from './events.js';
 import { CoordinationRpcError } from './coordination-rpc.js';
-import { RetentionError, validateRetentionPolicy } from '@weft/core';
+import { ChangesError, getRepoDiff, listRepoChanges, revertCommit } from './changes.js';
+import { redact, RetentionError, validateRetentionPolicy } from '@weft/core';
 import type { StoredLocalEvent } from './store.js';
 
 const HEARTBEAT_MS = 15_000;
@@ -230,6 +237,50 @@ function validationErrorReply(reply: FastifyReply, err: ValidationRunError): Fas
   return reply.code(status).send({ error: err.code, message: err.message });
 }
 
+function changesErrorReply(reply: FastifyReply, err: ChangesError): FastifyReply {
+  const status =
+    err.code === 'not_found'
+      ? 404
+      : err.code === 'conflict'
+        ? 409
+        : err.code === 'validation'
+          ? 400
+          : err.code === 'invalid_ref'
+            ? 422
+            : 500;
+  return reply.code(status).send({
+    error: err.code,
+    message: err.message,
+    ...(err.conflictedPaths ? { conflicted_paths: err.conflictedPaths } : {}),
+  });
+}
+
+const TaskCommentBody = z.object({
+  body: z.string().min(1).max(8000),
+  author: z.union([ActorSchema, z.string().min(1).max(200)]).optional(),
+});
+const RepoChangesQuery = z.object({
+  worktree_id: z.string().min(1).optional(),
+  worktreeId: z.string().min(1).optional(),
+  branch: z.string().min(1).max(255).optional(),
+});
+const RepoDiffQuery = z.object({
+  path: z.string().min(1).max(4096),
+  worktree_id: z.string().min(1).optional(),
+  worktreeId: z.string().min(1).optional(),
+  branch: z.string().min(1).max(255).optional(),
+});
+const RevertCommitBody = z
+  .object({
+    commit_oid: z.string().min(1).max(128).optional(),
+    commitOid: z.string().min(1).max(128).optional(),
+    worktree_id: z.string().min(1).optional(),
+    worktreeId: z.string().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.commit_oid ?? d.commitOid), {
+    message: 'commit_oid is required',
+  });
+
 /** Structural shape shared by every adapter's translated event draft. */
 interface TranslatedEvent {
   type: string;
@@ -351,6 +402,8 @@ export interface ApiServer {
 export interface ApiServerOptions {
   /** Invoked after an authenticated POST /v1/shutdown is acknowledged. */
   onShutdown?: () => void;
+  /** Optional built UI directory; wired on merge with ui-static. */
+  uiDir?: string | null | undefined;
 }
 
 /**
@@ -430,6 +483,53 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
   }));
 
   app.get('/v1/adapters', async () => ({ adapters: ADAPTER_MANIFESTS }));
+
+  app.get('/v1/config', async () => {
+    const cfg = daemon.config;
+    return {
+      mode: cfg.mode,
+      privacy: {
+        syncScope: cfg.privacy.syncScope,
+        redactSecrets: cfg.privacy.redactSecrets,
+      },
+      hooks: {
+        host: cfg.hooks.host,
+        port: cfg.hooks.port,
+      },
+      validation: {
+        ...(cfg.validation.concurrency !== undefined
+          ? { concurrency: cfg.validation.concurrency }
+          : {}),
+        timeoutMs: cfg.validation.timeoutMs,
+        outputCapBytes: cfg.validation.outputCapBytes,
+        excerptBytes: cfg.validation.excerptBytes,
+        checks: cfg.validation.checks.map((check) => ({
+          check_id: check.check_id,
+          command: redact(check.command),
+          args: check.args.map((arg) => redact(arg)),
+          ...(check.timeoutMs !== undefined ? { timeoutMs: check.timeoutMs } : {}),
+          selection: check.selection,
+        })),
+      },
+      retention: {
+        telemetryDays: cfg.retention.telemetryDays,
+        schedulerEnabled: cfg.retention.schedulerEnabled,
+        batchLimit: cfg.retention.batchLimit,
+      },
+      resolver: {
+        enabled: cfg.resolver.enabled,
+        maxMemoryMb: cfg.resolver.maxMemoryMb,
+        idleTimeoutMs: cfg.resolver.idleTimeoutMs,
+        requestTimeoutMs: cfg.resolver.requestTimeoutMs,
+      },
+      recap: {
+        enabled: cfg.recap.enabled,
+        model: cfg.recap.model,
+        maxChars: cfg.recap.maxChars,
+        timeoutMs: cfg.recap.timeoutMs,
+      },
+    };
+  });
 
   // Graceful shutdown trigger (cross-platform; signals are unreliable on Windows).
   app.post('/v1/shutdown', async (_req, reply) => {
@@ -893,6 +993,26 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
     return { claims: daemon.tasks.listClaims(id) };
   });
 
+  app.get('/v1/tasks/:id/comments', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!daemon.tasks.getTask(id)) return reply.code(404).send({ error: 'not_found' });
+    return { comments: daemon.tasks.listComments(id) };
+  });
+
+  app.post('/v1/tasks/:id/comments', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const parsed = TaskCommentBody.safeParse(req.body);
+    if (!parsed.success)
+      return reply.code(400).send({ error: 'validation', message: parsed.error.message });
+    try {
+      const comment = daemon.tasks.addComment(id, parsed.data.body, parsed.data.author);
+      return reply.code(201).send({ comment });
+    } catch (err) {
+      if (err instanceof TaskError) return taskErrorReply(reply, err);
+      throw err;
+    }
+  });
+
   // Repository registration + watcher control (M1.6).
   app.post('/v1/repos', async (req, reply) => {
     const parsed = RegisterRepoBody.safeParse(req.body);
@@ -943,6 +1063,65 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
       return { wip };
     } catch (err) {
       if (err instanceof RepoError) return repoErrorReply(reply, err);
+      throw err;
+    }
+  });
+
+  app.get('/v1/repos/:id/changes', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const parsed = RepoChangesQuery.safeParse(req.query ?? {});
+    if (!parsed.success)
+      return reply.code(400).send({ error: 'validation', message: parsed.error.message });
+    const worktreeId = parsed.data.worktree_id ?? parsed.data.worktreeId;
+    try {
+      return await listRepoChanges(daemon.repos, id, {
+        worktrees: daemon.worktrees,
+        binary: daemon.config.git.binary,
+        ...(worktreeId ? { worktreeId } : {}),
+        ...(parsed.data.branch ? { branch: parsed.data.branch } : {}),
+      });
+    } catch (err) {
+      if (err instanceof ChangesError) return changesErrorReply(reply, err);
+      throw err;
+    }
+  });
+
+  app.get('/v1/repos/:id/diff', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const parsed = RepoDiffQuery.safeParse(req.query ?? {});
+    if (!parsed.success)
+      return reply.code(400).send({ error: 'validation', message: parsed.error.message });
+    const worktreeId = parsed.data.worktree_id ?? parsed.data.worktreeId;
+    try {
+      return await getRepoDiff(daemon.repos, id, {
+        path: parsed.data.path,
+        worktrees: daemon.worktrees,
+        binary: daemon.config.git.binary,
+        ...(worktreeId ? { worktreeId } : {}),
+        ...(parsed.data.branch ? { branch: parsed.data.branch } : {}),
+      });
+    } catch (err) {
+      if (err instanceof ChangesError) return changesErrorReply(reply, err);
+      throw err;
+    }
+  });
+
+  app.post('/v1/repos/:id/revert', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const parsed = RevertCommitBody.safeParse(req.body ?? {});
+    if (!parsed.success)
+      return reply.code(400).send({ error: 'validation', message: parsed.error.message });
+    const commitOid = (parsed.data.commit_oid ?? parsed.data.commitOid) as string;
+    const worktreeId = parsed.data.worktree_id ?? parsed.data.worktreeId;
+    try {
+      return await revertCommit(daemon.repos, daemon.watcher, id, {
+        commitOid,
+        worktrees: daemon.worktrees,
+        binary: daemon.config.git.binary,
+        ...(worktreeId ? { worktreeId } : {}),
+      });
+    } catch (err) {
+      if (err instanceof ChangesError) return changesErrorReply(reply, err);
       throw err;
     }
   });
@@ -1415,6 +1594,9 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
       throw err;
     }
   });
+
+  // options.uiDir (and WEFT_UI_DIR / resolveUiDistDir) is wired to registerStaticUi on merge.
+  void options.uiDir;
 
   return {
     app,

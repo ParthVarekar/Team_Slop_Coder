@@ -649,6 +649,137 @@ describe('local API', () => {
     });
     expect(missing.statusCode).toBe(404);
   });
+
+  it('adds and lists redacted task comments and emits task.commented', async () => {
+    const create = await api.app.inject({
+      method: 'POST',
+      url: '/v1/tasks',
+      headers: auth(),
+      payload: { title: 'Commented task' },
+    });
+    const taskId = create.json().task.task_id as string;
+
+    const missingGet = await api.app.inject({
+      method: 'GET',
+      url: '/v1/tasks/task_missing/comments',
+      headers: auth(),
+    });
+    expect(missingGet.statusCode).toBe(404);
+
+    const blankPost = await api.app.inject({
+      method: 'POST',
+      url: `/v1/tasks/${taskId}/comments`,
+      headers: auth(),
+      payload: { body: '   ' },
+    });
+    expect(blankPost.statusCode).toBe(400);
+
+    const secretToken = 'sk-ant-api03-' + 'Z'.repeat(40);
+    const first = await api.app.inject({
+      method: 'POST',
+      url: `/v1/tasks/${taskId}/comments`,
+      headers: auth(),
+      payload: { body: `First note with ${secretToken}`, author: 'reviewer' },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.json().comment.id).toMatch(/^cmt_/);
+    expect(first.json().comment.author).toEqual({ user_id: 'reviewer', agent: null });
+    expect(first.json().comment.body).not.toContain(secretToken);
+    expect(first.json().comment.body).toContain('[REDACTED:');
+
+    const second = await api.app.inject({
+      method: 'POST',
+      url: `/v1/tasks/${taskId}/comments`,
+      headers: auth(),
+      payload: { body: 'Follow-up note' },
+    });
+    expect(second.statusCode).toBe(201);
+
+    const list = await api.app.inject({
+      method: 'GET',
+      url: `/v1/tasks/${taskId}/comments`,
+      headers: auth(),
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().comments).toHaveLength(2);
+    expect(list.json().comments[0].body).toContain('[REDACTED:');
+    expect(list.json().comments[1].body).toBe('Follow-up note');
+
+    // Direct store call accepts Actor objects and throws TaskError on missing task / blank body.
+    const direct = daemon.tasks.addComment(taskId, 'Agent note', {
+      user_id: 'dev_1',
+      agent: { provider: 'claude-code', adapter: 'claude-code' },
+    });
+    expect(direct.author).toEqual({
+      user_id: 'dev_1',
+      agent: { provider: 'claude-code', adapter: 'claude-code' },
+    });
+    expect(daemon.tasks.listComments(taskId)).toHaveLength(3);
+    expect(() => daemon.tasks.addComment('task_missing', 'hi')).toThrow();
+
+    daemon.pipeline.flush();
+    const events = await api.app.inject({ method: 'GET', url: '/v1/events', headers: auth() });
+    const commented = events
+      .json()
+      .events.filter((e: { type: string }) => e.type === 'task.commented');
+    expect(commented).toHaveLength(3);
+  });
+
+  it('returns a safe redacted config summary without exposing tokens', async () => {
+    const cfgDir = mkdtempSync(join(tmpdir(), 'weft-api-cfg-'));
+    gitDirs.push(cfgDir);
+    const serverToken = 'super-secret-server-token';
+    const recapToken = 'super-secret-recap-token';
+    const cfgDaemon = new Daemon({
+      config: WeftConfigSchema.parse({
+        dataDir: cfgDir,
+        logLevel: 'fatal',
+        mode: 'solo',
+        server: { url: 'https://team.example.com', token: serverToken },
+        recap: {
+          enabled: true,
+          endpoint: 'https://recap.example.com/v1/responses',
+          token: recapToken,
+          model: 'mini',
+        },
+        validation: {
+          checks: [{ check_id: 'unit', command: 'vitest', args: ['run'] }],
+        },
+      }),
+    });
+    const cfgApi = createApiServer(cfgDaemon, { uiDir: null });
+    try {
+      const denied = await cfgApi.app.inject({ method: 'GET', url: '/v1/config' });
+      expect(denied.statusCode).toBe(401);
+
+      const res = await cfgApi.app.inject({
+        method: 'GET',
+        url: '/v1/config',
+        headers: { authorization: `Bearer ${cfgDaemon.identity.hook_secret}` },
+      });
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body).toMatchObject({
+        mode: 'solo',
+        privacy: { syncScope: 'metadata', redactSecrets: true },
+        hooks: { host: '127.0.0.1', port: 7421 },
+        resolver: { enabled: true },
+        recap: { enabled: true, model: 'mini' },
+      });
+      expect(body.validation.checks).toHaveLength(1);
+      expect(body.retention).toBeDefined();
+      expect(body.server).toBeUndefined();
+      expect('token' in body.recap).toBe(false);
+      const serialized = JSON.stringify(body);
+      expect(serialized).not.toContain(serverToken);
+      expect(serialized).not.toContain(recapToken);
+      expect(serialized).not.toContain(cfgDaemon.identity.hook_secret);
+    } finally {
+      await cfgApi.close();
+      cfgDaemon.pipeline.stop();
+      cfgDaemon.store.close();
+    }
+  });
 });
 
 describe('repo API', () => {
@@ -838,6 +969,104 @@ describe('repo API', () => {
       headers: auth(),
     });
     expect(missingSym.statusCode).toBe(404);
+  });
+
+  it('lists repo changes, serves parsed diffs, and safely reverts commits with 409 on conflict', async () => {
+    const repoPath = makeGitRepo();
+    const g = (args: string[]) =>
+      execFileSync('git', args, { cwd: repoPath, encoding: 'utf8', windowsHide: true }).trim();
+    writeFileSync(join(repoPath, 'app.txt'), 'v1\n');
+    g(['add', 'app.txt']);
+    g(['commit', '-q', '-m', 'add app']);
+
+    writeFileSync(join(repoPath, 'app.txt'), 'v2\n');
+    g(['add', 'app.txt']);
+    g(['commit', '-q', '-m', 'update app to v2']);
+    const v2Oid = g(['rev-parse', 'HEAD']);
+
+    const create = await api.app.inject({
+      method: 'POST',
+      url: '/v1/repos',
+      headers: auth(),
+      payload: { path: repoPath },
+    });
+    const repo = create.json().repo;
+
+    writeFileSync(join(repoPath, 'base.txt'), 'dirty edit\n');
+    writeFileSync(join(repoPath, 'notes.txt'), 'hello\nworld\n');
+
+    const changesRes = await api.app.inject({
+      method: 'GET',
+      url: `/v1/repos/${repo.repo_id}/changes`,
+      headers: auth(),
+    });
+    expect(changesRes.statusCode).toBe(200);
+    expect(changesRes.json().changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: 'base.txt', change_kind: 'modified' }),
+        expect.objectContaining({ path: 'notes.txt', change_kind: 'untracked', added: 2 }),
+      ]),
+    );
+
+    const diffRes = await api.app.inject({
+      method: 'GET',
+      url: `/v1/repos/${repo.repo_id}/diff?path=base.txt`,
+      headers: auth(),
+    });
+    expect(diffRes.statusCode).toBe(200);
+    expect(diffRes.json()).toMatchObject({
+      repo_id: repo.repo_id,
+      path: 'base.txt',
+      line_only: false,
+      too_large: false,
+      binary: false,
+    });
+    expect(diffRes.json().hunks).toHaveLength(1);
+
+    const revertOk = await api.app.inject({
+      method: 'POST',
+      url: `/v1/repos/${repo.repo_id}/revert`,
+      headers: auth(),
+      payload: { commit_oid: v2Oid },
+    });
+    expect(revertOk.statusCode).toBe(200);
+    expect(revertOk.json().ok).toBe(true);
+    expect(revertOk.json().wip.ref).toBe(repo.wip_ref);
+    expect(g(['show', 'HEAD:app.txt'])).toBe('v1');
+
+    // Now make a later commit on app.txt so reverting v2Oid again conflicts cleanly -> 409.
+    writeFileSync(join(repoPath, 'app.txt'), 'v3 conflict\n');
+    g(['add', 'app.txt']);
+    g(['commit', '-q', '-m', 'v3']);
+    const revertConflict = await api.app.inject({
+      method: 'POST',
+      url: `/v1/repos/${repo.repo_id}/revert`,
+      headers: auth(),
+      payload: { commit_oid: v2Oid },
+    });
+    expect(revertConflict.statusCode).toBe(409);
+    expect(revertConflict.json().error).toBe('conflict');
+    expect(g(['status', '--porcelain', 'app.txt'])).toBe('');
+
+    const missingChanges = await api.app.inject({
+      method: 'GET',
+      url: '/v1/repos/repo_missing/changes',
+      headers: auth(),
+    });
+    expect(missingChanges.statusCode).toBe(404);
+    const missingDiff = await api.app.inject({
+      method: 'GET',
+      url: '/v1/repos/repo_missing/diff?path=base.txt',
+      headers: auth(),
+    });
+    expect(missingDiff.statusCode).toBe(404);
+    const missingRevert = await api.app.inject({
+      method: 'POST',
+      url: '/v1/repos/repo_missing/revert',
+      headers: auth(),
+      payload: { commitOid: v2Oid },
+    });
+    expect(missingRevert.statusCode).toBe(404);
   });
 
   it('detects symbol overlaps across task branches', async () => {
