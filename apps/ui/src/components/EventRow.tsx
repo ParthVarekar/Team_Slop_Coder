@@ -1,15 +1,14 @@
+import { memo } from 'react';
 import { actorLabel, type WeftEvent } from '../lib/types.js';
 import { categoryColor, categoryOf, eventSummary, formatClock } from '../lib/format.js';
 
-export function EventRow({
-  event,
-  selected,
-  onSelect,
-}: {
+interface EventRowProps {
   event: WeftEvent;
   selected: boolean;
   onSelect: (id: string) => void;
-}) {
+}
+
+function EventRowInner({ event, selected, onSelect }: EventRowProps) {
   const category = categoryOf(event.type);
   return (
     <button
@@ -36,3 +35,12 @@ export function EventRow({
     </button>
   );
 }
+
+/** Single stream event row with memoized prop equality. */
+export const EventRow = memo(
+  EventRowInner,
+  (prev, next) =>
+    prev.event.event_id === next.event.event_id &&
+    prev.selected === next.selected &&
+    prev.onSelect === next.onSelect,
+);

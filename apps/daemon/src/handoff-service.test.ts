@@ -77,6 +77,8 @@ describe('handoff daemon API', () => {
   });
 
   it('returns the same digest and text for the same durable inputs and cutoff', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW - 500);
     const daemon = solo();
     const api = createApiServer(daemon);
     const secret = daemon.identity.hook_secret;
@@ -110,6 +112,7 @@ describe('handoff daemon API', () => {
       expect(a.json().recap).toBeNull();
       expect(a.json().bundle.coverage.changes).toBe('local_events');
     } finally {
+      vi.useRealTimers();
       await api.close();
       daemon.pipeline.stop();
       daemon.store.close();

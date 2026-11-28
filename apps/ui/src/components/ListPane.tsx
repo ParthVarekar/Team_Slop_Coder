@@ -119,6 +119,11 @@ function TaskList() {
                   {t.number !== null ? `#${t.number}` : shortId(t.task_id)}
                 </span>
                 <span className="truncate font-medium text-fg">{t.title}</span>
+                {t.edit_conflict && Object.keys(t.edit_conflict).length > 0 && (
+                  <span className="ml-auto shrink-0 rounded bg-danger/15 px-1 py-0.5 text-[9px] uppercase text-danger">
+                    edit conflict
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2 text-[10px] text-fg-subtle">
                 <span

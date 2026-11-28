@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Command } from 'cmdk';
 import { useStore, type ListTab } from '../store/useStore.js';
+import type { WorkspaceView } from '../lib/types.js';
 import {
   categoryLabel,
   categoryOf,
@@ -10,12 +11,19 @@ import {
 } from '../lib/format.js';
 import { sessionDeveloperLabel } from '../lib/sessions.js';
 import {
+  ActivityIcon,
+  AdminIcon,
+  ChangesIcon,
+  ConflictsIcon,
   InboxIcon,
+  KeyboardIcon,
+  MergeIcon,
   ReposIcon,
   SearchIcon,
   SessionsIcon,
   SettingsIcon,
   TasksIcon,
+  ValidationIcon,
 } from './icons.js';
 
 const ITEM =
@@ -33,6 +41,7 @@ export function CommandPalette({
   const mode = useStore((s) => s.mode);
   const directory = useStore((s) => s.directory);
   const setListTab = useStore((s) => s.setListTab);
+  const setActiveView = useStore((s) => s.setActiveView);
   const setFilter = useStore((s) => s.setFilter);
   const clearFilters = useStore((s) => s.clearFilters);
   const refreshLists = useStore((s) => s.refreshLists);
@@ -41,6 +50,8 @@ export function CommandPalette({
   const selectNotification = useStore((s) => s.selectNotification);
   const setSettingsOpen = useStore((s) => s.setSettingsOpen);
   const setRetentionOpen = useStore((s) => s.setRetentionOpen);
+  const setAdminOpen = useStore((s) => s.setAdminOpen);
+  const setShortcutHelpOpen = useStore((s) => s.setShortcutHelpOpen);
   const sessions = useStore((s) => s.sessions);
   const tasks = useStore((s) => s.tasks);
   const repos = useStore((s) => s.repos);
@@ -60,6 +71,7 @@ export function CommandPalette({
     onOpenChange(false);
   };
   const nav = (tab: ListTab) => run(() => setListTab(tab));
+  const navView = (view: WorkspaceView) => run(() => setActiveView(view));
   const sessionLabel = (s: (typeof sessions)[number]) =>
     team ? sessionDeveloperLabel(s, directory) : (s.provider_id ?? 'agent');
 
@@ -88,6 +100,33 @@ export function CommandPalette({
         </Command.Empty>
 
         <Command.Group heading="Navigate" className={HEADING}>
+          <Command.Item className={ITEM} value="navigate stream activity" onSelect={navView('stream')}>
+            <ActivityIcon size={15} /> Activity stream
+          </Command.Item>
+          <Command.Item className={ITEM} value="navigate changes diff" onSelect={navView('changes')}>
+            <ChangesIcon size={15} /> Changes &amp; diff
+          </Command.Item>
+          <Command.Item
+            className={ITEM}
+            value="navigate conflicts overlaps"
+            onSelect={navView('conflicts')}
+          >
+            <ConflictsIcon size={15} /> Conflicts
+          </Command.Item>
+          <Command.Item
+            className={ITEM}
+            value="navigate validation checks tia"
+            onSelect={navView('validation')}
+          >
+            <ValidationIcon size={15} /> Validation
+          </Command.Item>
+          <Command.Item
+            className={ITEM}
+            value="navigate merge queue health baselines"
+            onSelect={navView('merge')}
+          >
+            <MergeIcon size={15} /> Merge &amp; Health
+          </Command.Item>
           <Command.Item className={ITEM} value="navigate sessions" onSelect={nav('sessions')}>
             <SessionsIcon size={15} /> Sessions
           </Command.Item>
@@ -138,6 +177,13 @@ export function CommandPalette({
           )}
           <Command.Item
             className={ITEM}
+            value="adapters webhooks admin settings capabilities"
+            onSelect={run(() => setAdminOpen(true))}
+          >
+            <AdminIcon size={14} /> Adapters &amp; webhooks admin…
+          </Command.Item>
+          <Command.Item
+            className={ITEM}
             value="retention compaction database storage telemetry"
             onSelect={run(() => setRetentionOpen(true))}
           >
@@ -149,6 +195,13 @@ export function CommandPalette({
             onSelect={run(() => setSettingsOpen(true))}
           >
             <SettingsIcon size={14} /> Connection settings…
+          </Command.Item>
+          <Command.Item
+            className={ITEM}
+            value="keyboard shortcuts help overlay"
+            onSelect={run(() => setShortcutHelpOpen(true))}
+          >
+            <KeyboardIcon size={14} /> Keyboard shortcuts…
           </Command.Item>
         </Command.Group>
 

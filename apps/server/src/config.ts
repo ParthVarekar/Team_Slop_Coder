@@ -32,6 +32,11 @@ export const ServerConfigSchema = z.object({
    * bearer-token model (the token, not a cookie, is the secret); set a
    * comma-separated allowlist to lock the API to specific UI origins. */
   corsOrigin: z.string().min(1).default('*'),
+  /** Optional directory holding built browser UI assets (disabled when unset). */
+  uiDir: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(1).optional(),
+  ),
   /** Optional for backwards-compatible programmatic config; loadServerConfig
    * always materializes the complete nested defaults. */
   webhooks: WebhookConfigSchema.optional(),
@@ -47,6 +52,7 @@ export const SERVER_ENV_MAP: Record<string, string> = {
   WEFT_DATABASE_URL: 'databaseUrl',
   WEFT_LOG_LEVEL: 'logLevel',
   WEFT_SERVER_CORS_ORIGIN: 'corsOrigin',
+  WEFT_SERVER_UI_DIR: 'uiDir',
   WEFT_SERVER_WEBHOOKS_ENABLED: 'webhooks.enabled',
   WEFT_SERVER_WEBHOOK_POLL_INTERVAL_MS: 'webhooks.pollIntervalMs',
   WEFT_SERVER_WEBHOOK_TIMEOUT_MS: 'webhooks.timeoutMs',

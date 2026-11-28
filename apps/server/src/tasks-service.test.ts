@@ -306,6 +306,34 @@ describe('server-authoritative tasks (real Postgres 16)', () => {
       service.update(makeId('task'), world.projectA, 0, { title: 'x' }, origin),
     ).rejects.toMatchObject({ code: 'not_found' });
   });
+
+  it('adds redacted comments, emits task.commented coordination events, and lists in order with limit', async () => {
+    const t = await service.create(world.projectA, { title: 'Comments' }, origin);
+    const secret = `ghp_${'q'.repeat(40)}`;
+    const c1 = await service.addComment(world.projectA, t.id, `first secret ${secret}`, origin);
+    const c2 = await service.addComment(world.projectA, t.id, 'second note', origin);
+
+    expect(c1.body).not.toContain(secret);
+    expect(c1.body).toContain('[REDACTED:');
+
+    const listed = await service.listComments(world.projectA, t.id, 10);
+    expect(listed.map((c) => c.id)).toEqual([c1.id, c2.id]);
+    expect(await service.listComments(world.projectA, t.id, 1)).toHaveLength(1);
+
+    await expect(service.listComments(world.projectB, t.id, 10)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(service.addComment(world.projectA, t.id, '   ', origin)).rejects.toMatchObject({
+      code: 'validation',
+    });
+
+    const coord = await db.pool.query(
+      `SELECT type, payload FROM coordination_events WHERE task_id=$1 AND type='task.commented' ORDER BY global_seq`,
+      [t.id],
+    );
+    expect(coord.rows).toHaveLength(2);
+    expect(coord.rows[0].payload.body).toBe(c1.body);
+  });
 });
 
 describe('task claim CAS performance (real Postgres 16)', () => {
