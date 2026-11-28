@@ -6,13 +6,13 @@ Weft is a local-first coordination, observability, and verification system for d
 
 ## Architecture
 
-| Component                   | Runs where                                   | Responsibilities                                                                                                                                                                                       |
-| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Daemon (`weft`)             | Each developer machine                       | Authenticated local HTTP API, adapter translation, redaction, SQLite WAL store, durable outbox, file watching, symbol index, worktrees, conflict checks, validation, merge execution, MCP stdio bridge |
-| Team server (`weft-server`) | One self-hosted host                         | Fastify API, Postgres migrations, idempotent ingest, task CAS, reservations, conflict cards, merge-queue leases, validation evidence, health baselines, RBAC/audit, SSE, notification webhooks         |
-| Postgres 16                 | With the team server                         | Shared events, projections, credentials (hashed tokens), encrypted webhook secrets, and audit records                                                                                                  |
-| UI                          | Vite dev server from this checkout           | Local view through the daemon proxy, or team view using a server URL, project ID, and bearer token                                                                                                     |
-| Git origin                  | Your existing GitHub/GitLab/Gitea/other host | Branches and integration refs; daemons perform Git operations                                                                                                                                          |
+| Component                   | Runs where                                              | Responsibilities                                                                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Daemon (`weft`)             | Each developer machine                                  | Authenticated local HTTP API, static UI serving, adapter translation, redaction, SQLite WAL store, durable outbox, file watching, symbol index, worktrees, conflict checks, validation, merge execution, MCP stdio bridge                  |
+| Team server (`weft-server`) | One self-hosted host                                    | Fastify API, Postgres migrations, idempotent ingest, task CAS, comments, event search, reservations, conflict cards, merge-queue leases, validation evidence, health baselines, RBAC/audit, SSE, notification webhooks, optional static UI |
+| Postgres 16                 | With the team server                                    | Shared events, projections, credentials (hashed tokens), encrypted webhook secrets, task comments, and audit records                                                                                                                       |
+| UI                          | Daemon (`weft start`), Vite dev, or optional server dir | Local view through the daemon (`127.0.0.1:7421` or Vite proxy), or team view using a server URL, project ID, and bearer token                                                                                                              |
+| Git origin                  | Your existing GitHub/GitLab/Gitea/other host            | Branches and integration refs; daemons perform Git operations                                                                                                                                                                              |
 
 In solo mode the daemon works offline and sends nothing to a team server. In team mode it batches redacted protocol events through a durable local outbox; the server deduplicates ingest and fans out team/coordination SSE. The current implementation does **not** upload source trees or diffs, run a server-side Git mirror, or execute checks on the server.
 
@@ -29,25 +29,48 @@ From a source checkout:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec tsc -b apps/daemon/tsconfig.json
+pnpm build
 pnpm --filter @weft/daemon start
 ```
 
-The daemon listens on `127.0.0.1:7421` and stores state under `.weft`. In another terminal:
+The daemon listens on `127.0.0.1:7421`, stores state under `.weft`, and automatically serves the built browser UI at `http://127.0.0.1:7421` when `apps/ui/dist` (or an adjacent `ui-dist` in packaged tarballs) is present. You can also pass `--ui-dir <dir>` or set `WEFT_UI_DIR`. In another terminal:
 
 ```bash
 node apps/daemon/dist/cli.js status
 node apps/daemon/dist/cli.js repo add /absolute/path/to/repository
-pnpm --filter @weft/ui dev
 ```
 
-Open the Vite URL (normally `http://127.0.0.1:5173`). Stop with `node apps/daemon/dist/cli.js stop` or `Ctrl+C`. A repository must already be a Git clone. Validation has no checks until you configure them; see [Configuration](#configuration).
+For active UI development with hot reload, `pnpm --filter @weft/ui dev` remains supported at `http://127.0.0.1:5173` (proxying `/v1` and `/healthz` to the daemon). Stop the daemon with `node apps/daemon/dist/cli.js stop` or `Ctrl+C`. A repository must already be a Git clone. Validation has no checks until you configure them; see [Configuration](#configuration).
 
-With an installed daemon, use `weft start`, `weft repo add ...`, `weft status`, and `weft stop` instead. The tarball contains the daemon/API and MCP bridge, **not** the browser UI; run the UI from a source checkout.
+With an installed daemon, use `weft start`, `weft repo add ...`, `weft repo list`, `weft repo scan <id>`, `weft repo wip <id>`, `weft status`, and `weft stop`. When `pnpm build` runs before `pnpm package:daemon`, the packaged tarball bundles `ui-dist` so `weft start` serves the UI directly at `http://127.0.0.1:7421`.
 
-### MCP
+### Provider setup (`weft init` and MCP)
 
-Start the daemon first, then configure an MCP client to launch:
+Start the daemon first (`weft start`) so `.weft/identity.json` exists, then configure provider hooks and/or MCP with `weft init`:
+
+```bash
+weft init --dry-run                      # preview all supported providers without writing
+weft init                                # install HTTP hooks (user scope, all providers)
+weft init --provider claude-code --mcp   # install only MCP config for Claude Code
+weft init --hooks --mcp                  # install both HTTP hooks and MCP config
+```
+
+Supported `--provider` values are `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, and `all` (default). `weft init` merges idempotently while preserving your existing hooks and MCP servers:
+
+| Flag                | Default      | Purpose                                                                                         |
+| ------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
+| `--provider <name>` | `all`        | `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, or `all`                                 |
+| `--hooks`           | on (default) | Install/remove HTTP hook entries (default unless `--mcp` is passed without `--hooks`)           |
+| `--mcp`             | off          | Install/remove `weft mcp` stdio entry (on `--uninstall`, removes both hooks and MCP if no flag) |
+| `--scope <scope>`   | `user`       | `user` writes home/XDG config files; `project` writes repository-local config files             |
+| `--dry-run`         | `false`      | Print planned file changes without writing; redacts live `hook_secret` values from stdout       |
+| `--uninstall`       | `false`      | Remove only Weft hook and/or MCP entries from provider configs                                  |
+
+`weft init` also honors `--data-dir`, `--host`, `--port`, and `--config`. OpenCode bridges SSE `/event` frames to `POST /v1/opencode/event` rather than using native HTTP hooks, so `weft init --hooks` emits a note for OpenCode while `--mcp` configures `opencode.json`.
+
+> **Security note (`--scope project`):** `weft init --scope project` **never** writes the raw `hook_secret` from `.weft/identity.json` into repository files. Instead, it writes `"Authorization": "Bearer $WEFT_HOOK_SECRET"` with `"allowedEnvVars": ["WEFT_HOOK_SECRET"]`. Export `WEFT_HOOK_SECRET` in your shell before launching your agent, or use `--scope user` (which writes user hook files with owner-only `0600` permissions where supported).
+
+To configure an MCP client manually instead, point it at:
 
 ```json
 {
@@ -60,12 +83,12 @@ Start the daemon first, then configure an MCP client to launch:
 }
 ```
 
-For a source checkout, replace `weft` with `node` and use the absolute path to `apps/daemon/dist/cli.js` as the first argument. The MCP process talks to the existing daemon; it does not open a second SQLite store. Provider hooks and push bridges still need to be wired to the daemon endpoints listed below; Weft does not install or launch provider agents.
+For a source checkout, replace `weft` with `node` and pass the absolute path to `apps/daemon/dist/cli.js` as the first argument. The MCP process talks to the running daemon over HTTP and does not open a second SQLite store. Weft does not install or launch provider agents.
 
 ## Team quickstart
 
 1. Start Postgres and the team server with [docs/self-hosting.md](docs/self-hosting.md). The default published port is loopback-only.
-2. Complete the documented one-time project/member/device bootstrap and issue a project-scoped token. There is currently no project-provisioning HTTP API.
+2. Idempotently seed the organization, team, project, initial user, device, and project-scoped API token using `weft-server bootstrap`, or provision tenants/users via the bootstrap-admin HTTP API (`/v1/admin/orgs`, `/v1/admin/teams`, `/v1/admin/projects`, `/v1/admin/users`) as documented in [docs/self-hosting.md](docs/self-hosting.md).
 3. Start each daemon with environment-only credentials:
 
    ```bash
@@ -79,9 +102,39 @@ For a source checkout, replace `weft` with `node` and use the absolute path to `
 
    Use `weft start` for an installed daemon. IDs use a prefix plus 26 Crockford Base32 characters. Do not commit tokens or put them in provider hook payloads.
 
-4. Register repositories with `weft repo add`. Start the source-checkout UI and choose **Team** in connection settings; enter the server URL, project ID, and API token.
+4. Register repositories with `weft repo add`. Open the UI served by the daemon (`http://127.0.0.1:7421`), `pnpm --filter @weft/ui dev` (`http://127.0.0.1:5173`), or an optional `WEFT_SERVER_UI_DIR` / `--ui-dir` bundle on `weft-server` (note that the root Docker image still ships server-only without UI or Git). Choose **Team** in Connection settings and enter the server URL, project ID, and API token.
 
 The server coordinates state but never runs Git or validation commands. A daemon with a merge-queue lease performs Git operations and another registered daemon must supply independent validation evidence for queue-gated completion. Solo validation is labeled self-validation.
+
+## UI workspace & shortcuts
+
+The UI connects to the local daemon (default) or a team server and exposes five workspace views in the top bar and left ScopeRail, a list pane (`Sessions`, `Tasks`, and `Repositories` locally or `Inbox` in team mode), and a right-hand `Inspector`:
+
+| Area               | Capabilities                                                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stream**         | Virtualized grouped live event stream, pause/resume, category/session/repo/task/search filters, and prompt-turn jump navigation                                                                                                                                                                                                                             |
+| **Changes**        | Local-mode repository, worktree, and branch selector; compacted file tree with kind filters (`all`, `modified`, `added`, `deleted`, `untracked`); `Unified` / `Split` diff viewer with word-level diffs, unchanged-line folding (`>6` lines), `>200 KB` line-only mode, `>1 MB` safety disable, and binary notice                                           |
+| **Conflicts**      | **Local mode:** branch candidate selector, `merge-tree` textual gate + pairwise file overlap (`Detect conflicts`), L1/L2 symbol overlaps & signature impacts (`Detect overlaps`), or full sweep. **Team mode:** server conflict cards with filters, evidence trail, audit history, and explicit human `Resolve` / `Dismiss`                                 |
+| **Validation**     | Configured checks matrix, local `Run validation` (`full` or `affected` selection), TIA **Affected-tests finder**, **Contract gates** (`oasdiff`, `buf`, `squawk`, `prisma`, `custom`), and run history with expandable redacted check logs and `Self-validated` vs `Independent` badges                                                                     |
+| **Merge & Health** | Merge queue table, executor lease status, branch enqueue, local `Run merge/tick` / team `Requeue`, latest healthy baseline & regressions, local commit attribution scorer, `Confirm via revert-test`, and explicitly confirmed `Safe revert…` (snapshots auto-WIP first and aborts cleanly on conflict)                                                     |
+| **Inspector**      | Event payload details; session details; notification triage; task claims/release, field editing, concurrent `edit_conflict` resolution, lifecycle transitions, local worktree provision/WIP/remove, validation & unverified completion claims, team dependencies, deterministic **Handoff bundle** (+ optional external recap), and persistent **Comments** |
+| **Admin modal**    | `Adapters` tab (live `GET /v1/adapters` manifests, fidelity, and `PreToolUse` enforcement vs fail-open limits), `Webhooks` tab (team-mode webhook CRUD, one-time HMAC signing secret, rotate, deliveries/attempts, revoke), and `Connection & Retention` links                                                                                              |
+
+Keyboard shortcuts (single-key shortcuts ignore inputs, editable elements, and open dialogs; `Esc` closes active overlays):
+
+| Shortcut                 | Action                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `Cmd/Ctrl + K`, `/`      | Open command palette                                                              |
+| `Cmd/Ctrl + ,`           | Open Settings & Administration (`Adapters & Webhooks`)                            |
+| `?`                      | Toggle keyboard shortcuts help                                                    |
+| `Esc`                    | Close active overlay or cancel pending `G` chord                                  |
+| `G` then `I`             | Go to Inbox (team mode)                                                           |
+| `G` then `S` / `T`       | Go to Sessions / Tasks & Stream                                                   |
+| `G` then `C` / `V` / `Q` | Go to Changes & Diff / Validation & TIA / Merge Queue & Health                    |
+| `J` / `K`                | Select next / previous item in active list                                        |
+| `1` / `2` / `3`          | Triage selected notification in team mode (`1`/`2` mark done, `3` save for later) |
+| `E`                      | Expand / collapse focused group in `Stream` view                                  |
+| `{` / `}`                | Jump to previous / next prompt turn in `Stream` view                              |
 
 ## Adapters and fidelity
 
@@ -99,7 +152,7 @@ Adapters normalize provider data into protocol-v1 events. Fidelity describes wha
 | Generic CLI         | Wrapper events → `POST /v1/generic-cli/event`   | Low; process/command/file lifecycle, no tool transcript or enforcement               |
 | Aider               | Wrap/poll events → `POST /v1/aider/event`       | Low; lifecycle, reported commits and file changes, observe-only                      |
 
-Every `/v1/` daemon request except the loopback bootstrap endpoint requires the per-machine bearer secret. Do not assume an adapter sees full transcripts, subagents, or every edit. Check `GET /v1/adapters` for the runtime capability manifests.
+Every `/v1/` daemon request except `/v1/bootstrap` (and static UI assets) requires the per-machine bearer secret. Do not assume an adapter sees full transcripts, subagents, or every edit. Check `GET /v1/adapters` or the UI **Adapters** tab for runtime capability manifests.
 
 ## Configuration
 
@@ -126,6 +179,7 @@ Common environment settings:
 | `WEFT_DATA_DIR`                                             | State directory; `.weft`                                                                                             |
 | `WEFT_MODE`                                                 | `solo` or `team`; `solo`                                                                                             |
 | `WEFT_HOOK_HOST`, `WEFT_HOOK_PORT`                          | API bind; `127.0.0.1:7421`                                                                                           |
+| `WEFT_UI_DIR`                                               | Static UI directory (`--ui-dir`); auto-discovers `ui-dist` or `apps/ui/dist` when unset                              |
 | `WEFT_SERVER_URL`                                           | Team server URL; unset                                                                                               |
 | `WEFT_PROJECT_ID`, `WEFT_DEVICE_ID`                         | Registered team identities; generated locally if unset                                                               |
 | `WEFT_SERVER_TOKEN`                                         | Project API token; unset                                                                                             |
@@ -140,26 +194,28 @@ The core config source defines additional retention, recap, and resolver setting
 ## Security model
 
 - **Local-first:** solo mode does not require a server. Daemon APIs bind to loopback by default. Never expose the daemon directly to a network: its unauthenticated `/v1/bootstrap` returns the hook secret to a caller that can reach it.
-- **Local credentials:** `.weft/identity.json` contains a generated hook secret and is created with owner-only permissions where supported. A process running as the same OS user can still read it; this is a documented residual risk.
+- **Local credentials & hooks:** `.weft/identity.json` contains a generated hook secret and is created with owner-only permissions where supported. A process running as the same OS user can still read it; this is a documented residual risk. `weft init --scope project` references `$WEFT_HOOK_SECRET` rather than writing raw secrets into repository files.
+- **Static UI serving:** both daemon and server static UI handlers enforce path-traversal, double-encoded segment, and `realpath` symlink-containment checks inside the configured UI root, set `X-Content-Type-Options: nosniff`, and never shadow `/v1/*` or `/healthz`.
 - **Team authorization:** every `/v1/` server route requires a bearer credential. Project tokens are stored only as SHA-256 hashes, are revocable/expiring, and are constrained by project membership and viewer/member/admin scopes. Data queries are project-scoped; management actions and denials are audited.
-- **Bootstrap admin:** the server generates a new admin secret at startup and stores it in the server state volume (`server.json`). Protect that volume and use the admin credential only to provision project tokens.
-- **Redaction:** secret patterns/entropy redaction runs before event persistence and broadcast, and validation output is redacted. It is heuristic, not a guarantee against every secret or provider-specific encoding. Keep it enabled and review payloads before team use.
+- **Bootstrap admin:** the server generates a new admin secret at startup and stores it in the server state volume (`server.json`). Provisioning routes (`/v1/admin/orgs`, `/v1/admin/teams`, `/v1/admin/projects`, `/v1/admin/users`) accept only this bootstrap secret (project-scoped tokens receive `403 bootstrap_only`). Protect `server.json` and use the admin credential only for initial provisioning and issuing project tokens.
+- **Redaction:** secret patterns/entropy redaction runs before event persistence and broadcast, and validation output, diffs, task comments, and `/v1/config` check commands are redacted (`server.token` and `recap.token` are omitted from `/v1/config`). Redaction is heuristic, not a guarantee against every secret or provider-specific encoding. Keep it enabled and review payloads before team use.
 - **Webhooks:** per-webhook secrets are AES-256-GCM encrypted with project/id/version binding. `WEFT_SERVER_WEBHOOK_MASTER_KEY` is environment-only, is rejected from JSON config, and must be backed up securely. Private webhook endpoints are blocked by default.
 - **No remote execution:** the server never executes Git, checks, or arbitrary commands. Validation runs only on a developer daemon using local operator configuration. Weft is not an agent sandbox; treat prompts, tool output, diffs, and agent-authored text as untrusted data.
 - **Transport/browser:** the server does not terminate TLS. Use an authenticated TLS reverse proxy or SSH tunnel for remote access and restrict CORS. The team UI persists its bearer token in browser local storage; use a least-privilege token and avoid shared browsers.
 
 ## Local daemon tarball
 
-`pnpm package:daemon` builds only the daemon and its workspace references, stages compiled internal packages under `node_modules/@weft`, rewrites `workspace:*` ranges to exact local versions, bundles those internal packages, hoists their external runtime dependencies into the daemon manifest, and creates a standard npm-compatible tarball:
+`pnpm package:daemon` builds the daemon and its workspace references, stages compiled internal packages under `node_modules/@weft`, rewrites `workspace:*` ranges to exact local versions, bundles those internal packages, hoists their external runtime dependencies into the daemon manifest, stages `apps/ui/dist` as `ui-dist` when present, and creates a standard npm-compatible tarball:
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm build
 pnpm package:daemon
 npm install --global ./dist/packages/weft-daemon-0.0.0.tgz
 weft --help
 ```
 
-The output is `dist/packages/weft-daemon-0.0.0.tgz`. This is a local distribution workflow, not a claim of npm registry availability. External dependencies are resolved by npm; the package includes no native binaries. A clean machine needs registry access (or a populated npm cache), and `better-sqlite3` may need a matching prebuild or native build tools. Optional `@parcel/watcher` support depends on the platform. The daemon package does not include the UI, team server, Docker image, or provider agents. Version `0.0.0` is a preview placeholder.
+The output is `dist/packages/weft-daemon-0.0.0.tgz`. This is a local distribution workflow, not a claim of npm registry availability. External dependencies are resolved by npm; the package includes no native binaries. A clean machine needs registry access (or a populated npm cache), and `better-sqlite3` may need a matching prebuild or native build tools. Optional `@parcel/watcher` support depends on the platform. If `pnpm build` (or `pnpm --filter @weft/ui build`) was run beforehand, `ui-dist` is included and `weft start` serves the browser UI directly; otherwise `weft start` runs daemon/API + MCP only. The daemon tarball does not include the team server, Docker image, or provider agents. Version `0.0.0` is a preview placeholder.
 
 ## Measured preview results
 
@@ -179,7 +235,7 @@ Latest local measurements from Windows x64 with 16 available CPUs. These are rep
 | Daemon package smoke   | Clean npm install, CLI, event persistence, graceful stop, clean/unclean restart and pidfile cleanup passed            | Fresh temporary npm prefix and the packaged daemon tarball; no source-checkout runtime                           |
 | Daemon soak (20 min)   | 12,040 persisted; pending 0; RSS +4.904% **PASS**; heap +0.807%                                                       | Post-GC smoke at 10 events/s; CPU, handles and RSS ceilings pass; not the 24-hour acceptance run                 |
 
-Re-run the gates with `pnpm test:e2e`, `pnpm bench:ui`, `pnpm bench:catchup`, `pnpm bench:fanout`, `pnpm bench:outbox`, `pnpm bench:load`, and `pnpm bench:bundle`. Soak growth uses median acknowledged post-GC RSS/heap samples; raw pre-GC readings remain diagnostic. The 5% growth limits and 150 MB low-load RSS ceiling are unchanged, and post-warmup peak RSS is also gated. Writable SQLite connections cap the native page cache at 4 MiB; the latest 20-minute post-GC run passes every gate. Docker and package verification are complete; the actual 24-hour acceptance soak has not run.
+Re-run the gates with `pnpm test:e2e`, `pnpm test:e2e:polish`, `pnpm bench:ui`, `pnpm bench:catchup`, `pnpm bench:fanout`, `pnpm bench:outbox`, `pnpm bench:load`, and `pnpm bench:bundle`. Soak growth uses median acknowledged post-GC RSS/heap samples; raw pre-GC readings remain diagnostic. The 5% growth limits and 150 MB low-load RSS ceiling are unchanged, and post-warmup peak RSS is also gated. Writable SQLite connections cap the native page cache at 4 MiB; the latest 20-minute post-GC run passes every gate. Docker and package verification are complete; the actual 24-hour acceptance soak has not run.
 
 ## Development checks
 
@@ -193,4 +249,4 @@ node_modules/.bin/prettier --check README.md docs/self-hosting.md scripts/packag
 pnpm package:daemon
 ```
 
-Maintainer checks are `pnpm typecheck`, `pnpm lint`, `pnpm test`, the `pnpm test:e2e*` scripts, and `pnpm check` (build + lint + unit tests). Validate Compose with `docker compose config --quiet` after supplying `POSTGRES_PASSWORD` in the environment. These commands are not evidence that performance gates or a 24-hour soak have passed.
+Maintainer checks are `pnpm typecheck`, `pnpm lint`, `pnpm test`, the `pnpm test:e2e*` scripts (including `pnpm test:e2e:polish` for the static-UI workspace smoke), and `pnpm check` (build + lint + unit tests). Validate Compose with `docker compose config --quiet` after supplying `POSTGRES_PASSWORD` in the environment. These commands are not evidence that performance gates or a 24-hour soak have passed.

@@ -36,34 +36,68 @@ Back up Postgres and protect the server-state volume before upgrades. `server.js
 
 ## One-time project bootstrap
 
-There is currently no HTTP API or CLI command to create organizations, teams, projects, users, or devices. On a fresh installation, an operator must seed those rows directly in Postgres. Run this once; the IDs below are not credentials and should be retained for daemon/UI configuration.
+Use either the idempotent `weft-server bootstrap` CLI or the bootstrap-admin provisioning HTTP API.
+
+### Option A: `weft-server bootstrap` CLI
+
+`weft-server bootstrap` connects to Postgres, runs migrations if needed, and idempotently seeds an organization, team, project, initial user, team/project memberships, and optionally a device and project-scoped API token (printing JSON to stdout):
 
 ```bash
-ORG_ID=$(docker compose exec -T server node --input-type=module -e "import {makeId} from '@weft/protocol'; console.log(makeId('organization'))")
-TEAM_ID=$(docker compose exec -T server node --input-type=module -e "import {makeId} from '@weft/protocol'; console.log(makeId('team'))")
-PROJECT_ID=$(docker compose exec -T server node --input-type=module -e "import {makeId} from '@weft/protocol'; console.log(makeId('project'))")
-USER_ID=$(docker compose exec -T server node --input-type=module -e "import {makeId} from '@weft/protocol'; console.log(makeId('user'))")
-DEVICE_ID=$(docker compose exec -T server node --input-type=module -e "import {makeId} from '@weft/protocol'; console.log(makeId('device'))")
-
-docker compose exec -T db psql -U weft -d weft -v ON_ERROR_STOP=1 <<SQL
-BEGIN;
-INSERT INTO organizations (id, name, slug) VALUES ('$ORG_ID', 'Local organization', 'local');
-INSERT INTO teams (id, org_id, name, slug) VALUES ('$TEAM_ID', '$ORG_ID', 'Local team', 'local');
-INSERT INTO projects (id, team_id, name, slug) VALUES ('$PROJECT_ID', '$TEAM_ID', 'Local project', 'local');
-INSERT INTO users (id, org_id, email, display_name)
-  VALUES ('$USER_ID', '$ORG_ID', 'developer@example.invalid', 'Developer');
-INSERT INTO memberships (user_id, team_id, role) VALUES ('$USER_ID', '$TEAM_ID', 'member');
-INSERT INTO project_members (project_id, user_id, role) VALUES ('$PROJECT_ID', '$USER_ID', 'member');
-INSERT INTO devices (id, user_id, hostname, os) VALUES ('$DEVICE_ID', '$USER_ID', 'developer-machine', 'local');
-COMMIT;
-SQL
+docker compose exec -T server node dist/cli.js bootstrap \
+  --org-name "Local organization" --org-slug local \
+  --team-name "Local team" --team-slug local \
+  --project-name "Local project" --project-slug local \
+  --email developer@example.invalid --display-name Developer \
+  --role admin --with-device --hostname developer-machine --os local \
+  --issue-token developer-machine --expires-in-days 90
 ```
 
-Use distinct slugs for additional teams/projects. The SQL bootstrap is an explicit preview limitation, not a substitute for the server's RBAC/audit model on normal API operations.
+Relevant bootstrap flags:
+
+- `--org-name`, `--org-slug`, `--team-name`, `--team-slug`, `--project-name`, `--project-slug`
+- `--email`, `--display-name`, `--role` (`viewer|member|admin`, default `admin`), `--role-global`
+- `--device-id`, `--hostname`, `--os`, `--with-device` (seeds a device row)
+- `--issue-token [name]`, `--token-name <name>`, `--expires-in-days <n>` (issues a one-time raw project token in JSON output)
+
+### Option B: Bootstrap-admin HTTP provisioning API
+
+When provisioning additional organizations, teams, projects, or users against a running server, use the bootstrap-admin HTTP routes with the `admin_secret` from `server.json`. These endpoints strictly require the bootstrap secret; project-scoped tokens receive `403 bootstrap_only`.
+
+```bash
+ADMIN_SECRET=$(docker compose exec -T server node -e "process.stdout.write(require('/var/lib/weft/server.json').admin_secret)")
+
+ORG_ID=$(curl -fsS -X POST http://127.0.0.1:7420/v1/admin/orgs \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Acme","slug":"acme"}' \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).organization.id))")
+
+TEAM_ID=$(curl -fsS -X POST http://127.0.0.1:7420/v1/admin/teams \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H 'Content-Type: application/json' \
+  -d "{\"orgId\":\"$ORG_ID\",\"name\":\"Core\",\"slug\":\"core\"}" \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).team.id))")
+
+PROJECT_ID=$(curl -fsS -X POST http://127.0.0.1:7420/v1/admin/projects \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H 'Content-Type: application/json' \
+  -d "{\"teamId\":\"$TEAM_ID\",\"name\":\"Monorepo\",\"slug\":\"monorepo\"}" \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).project.id))")
+
+USER_ID=$(curl -fsS -X POST http://127.0.0.1:7420/v1/admin/users \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H 'Content-Type: application/json' \
+  -d "{\"orgId\":\"$ORG_ID\",\"email\":\"developer@example.invalid\",\"displayName\":\"Developer\",\"roleGlobal\":\"member\"}" \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).user.id))")
+
+unset ADMIN_SECRET
+```
+
+All four provisioning paths also support `GET` listing (with optional `?orgId=` on `/v1/admin/teams` and `/v1/admin/users`, and `?teamId=` on `/v1/admin/projects`). Add project membership and register devices via `POST /v1/admin/members` and `POST /v1/admin/devices`.
 
 ## Issue a project token
 
-Read the runtime-generated bootstrap secret without adding it to a file, then call the admin token endpoint. The raw project token is returned once; capture it in your shell/secret manager and do not paste it into committed configuration.
+If you did not pass `--issue-token` to `weft-server bootstrap`, read the runtime-generated bootstrap secret without adding it to a file and call `POST /v1/admin/tokens` (also available to project `admin` tokens). The raw project token is returned once; capture it in your shell/secret manager and do not paste it into committed configuration.
 
 ```bash
 ADMIN_SECRET=$(docker compose exec -T server node -e "process.stdout.write(require('/var/lib/weft/server.json').admin_secret)")
@@ -90,21 +124,30 @@ export WEFT_SERVER_TOKEN="$TOKEN"
 weft start
 ```
 
-From a source checkout, use `pnpm --filter @weft/daemon start` instead. Register clones with `weft repo add /path/to/repo`. The UI is not served by the Docker image: run `pnpm --filter @weft/ui dev` from a checkout and connect in Team settings with the server URL, project ID, and token. The UI stores that token in browser local storage.
+From a source checkout, use `pnpm --filter @weft/daemon start` instead. Register clones with `weft repo add /path/to/repo`.
 
-For remote access, prefer an SSH tunnel such as `ssh -L 7420:127.0.0.1:7420 user@server`. If you deliberately publish through a reverse proxy, terminate TLS there, restrict `WEFT_SERVER_CORS_ORIGIN` to the UI origin, and protect the host with network controls. Do not expose the developer daemon or its `/v1/bootstrap` endpoint.
+You can open the browser UI from:
+
+- A daemon with built UI assets (`weft start`, serving at `http://127.0.0.1:7421`)
+- Vite dev (`pnpm --filter @weft/ui dev` at `http://127.0.0.1:5173`)
+- An optional static UI directory configured directly on `weft-server` via `--ui-dir <dir>` or `WEFT_SERVER_UI_DIR` (disabled by default; throws on startup if the path or `index.html` is missing). The root `Dockerfile` still ships **server-only without UI or Git**, so static UI serving from a containerized server requires mounting built UI files and setting `WEFT_SERVER_UI_DIR`.
+
+In the UI, open Connection settings, select **Team**, and enter the server URL, project ID, and token. The UI stores that token in browser local storage.
+
+For remote access, prefer an SSH tunnel such as `ssh -L 7420:127.0.0.1:7420 user@server`. If you deliberately publish through a reverse proxy, terminate TLS there, restrict `WEFT_SERVER_CORS_ORIGIN` to the UI origin (or serve the UI from the same origin via `WEFT_SERVER_UI_DIR`), and protect the host with network controls. Do not expose the developer daemon or its `/v1/bootstrap` endpoint.
 
 ## Environment reference
 
-| Variable                                      | Default / requirement                                                                     |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                           | Required; URL-safe secret from the environment, no default                                |
-| `WEFT_PORT`                                   | Host port `7420`, bound to `127.0.0.1`                                                    |
-| `WEFT_LOG_LEVEL`                              | `info`                                                                                    |
-| `WEFT_SERVER_CORS_ORIGIN`                     | `http://127.0.0.1:5173`; comma-separated allowlist for other UI origins                   |
-| `WEFT_SERVER_WEBHOOKS_ENABLED`                | `false`                                                                                   |
-| `WEFT_SERVER_WEBHOOK_MASTER_KEY`              | Unset; required only when webhooks are enabled; exactly 32 bytes encoded as hex or base64 |
-| `WEFT_SERVER_WEBHOOK_ALLOW_PRIVATE_ENDPOINTS` | `false`; set to `true` only for explicitly trusted private endpoints                      |
+| Variable                                      | Default / requirement                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                           | Required; URL-safe secret from the environment, no default                                                                |
+| `WEFT_PORT`                                   | Host port `7420`, bound to `127.0.0.1`                                                                                    |
+| `WEFT_LOG_LEVEL`                              | `info`                                                                                                                    |
+| `WEFT_SERVER_CORS_ORIGIN`                     | `*` in server config (`http://127.0.0.1:5173` in `docker-compose.yml`); comma-separated allowlist for specific UI origins |
+| `WEFT_SERVER_UI_DIR`                          | Unset (disabled); optional directory containing built UI static assets (`--ui-dir`)                                       |
+| `WEFT_SERVER_WEBHOOKS_ENABLED`                | `false`                                                                                                                   |
+| `WEFT_SERVER_WEBHOOK_MASTER_KEY`              | Unset; required only when webhooks are enabled; exactly 32 bytes encoded as hex or base64                                 |
+| `WEFT_SERVER_WEBHOOK_ALLOW_PRIVATE_ENDPOINTS` | `false`; set to `true` only for explicitly trusted private endpoints                                                      |
 
 The master key is passed through only when it exists in the server environment; leaving it unset is valid while webhooks are disabled. `WEFT_SERVER_WEBHOOK_ALLOW_PRIVATE_ENDPOINTS` is also forwarded and defaults to `false`.
 
@@ -120,8 +163,8 @@ These are local functional and isolation checks, not a hosted SLA, production up
 
 ## Current boundaries
 
-- Project provisioning requires the SQL bootstrap above.
-- The Docker image serves the API/SSE, not the browser UI.
+- Bootstrap provisioning routes (`/v1/admin/orgs`, `/v1/admin/teams`, `/v1/admin/projects`, `/v1/admin/users`) accept only the bootstrap `admin_secret` from `server.json` (not project tokens or end-user login).
+- The root Docker image ships server-only without a UI bundle or Git (static UI serving requires mounting built assets and setting `WEFT_SERVER_UI_DIR` / `--ui-dir`).
 - Team sync is redacted event/metadata sync; `diffs`/`full` config values do not enable source upload or server-side analysis.
-- The server records merge leases and validation evidence but never runs Git, checks, or remote commands.
+- The server records merge leases, validation evidence, task comments, and event history (`GET /v1/events/search`) but never runs Git, checks, or remote commands.
 - This is a local preview build, not a published image or a production upgrade/HA system. No performance or long-soak completion is implied.
