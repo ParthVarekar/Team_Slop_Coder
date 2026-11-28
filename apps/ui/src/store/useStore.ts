@@ -1,15 +1,17 @@
 import { create } from 'zustand';
 import { api, bootstrap, type CreateTaskInput } from '../api/client.js';
-import { teamClient } from '../api/team.js';
+import { teamClient, type CreateTeamTaskInput } from '../api/team.js';
 import { SseClient } from '../api/sse.js';
 import { categoryOf, eventSummary } from '../lib/format.js';
 import { clearConnection, loadConnection, saveConnection } from '../lib/connection.js';
 import { deriveSessions } from '../lib/sessions.js';
 import {
   str,
+  type AdapterManifest,
   type Bootstrap,
   type CompactionNotice,
   type ConnectionStatus,
+  type DaemonConfigSummary,
   type DirectoryEntry,
   type Mode,
   type Notification,
@@ -17,8 +19,11 @@ import {
   type Repo,
   type Session,
   type Task,
+  type TaskClaimResult,
+  type TaskFields,
   type TeamConnection,
   type WeftEvent,
+  type WorkspaceView,
 } from '../lib/types.js';
 
 const EVENT_CAP = 5000;
@@ -51,15 +56,23 @@ export interface StoreState {
   notifications: Notification[];
   inboxState: NotificationState;
   backend: string | null;
+  config: DaemonConfigSummary | null;
+  adapters: AdapterManifest[];
   filters: Filters;
   listTab: ListTab;
+  activeView: WorkspaceView;
   selectedEventId: string | null;
   selectedSessionId: string | null;
   selectedTaskId: string | null;
   selectedNotificationId: string | null;
+  focusedGroupId: string | null;
+  groupToggleSignal: { groupId: string; tick: number } | null;
+  promptJumpSignal: { dir: -1 | 1; tick: number } | null;
   paletteOpen: boolean;
   settingsOpen: boolean;
   retentionOpen: boolean;
+  adminOpen: boolean;
+  shortcutHelpOpen: boolean;
   compactionNotice: CompactionNotice | null;
   init: () => Promise<void>;
   connectLocal: () => Promise<void>;
@@ -68,20 +81,32 @@ export interface StoreState {
   ingest: (event: WeftEvent) => void;
   setStatus: (status: ConnectionStatus) => void;
   refreshLists: () => Promise<void>;
+  refreshConfig: () => Promise<void>;
   createTask: (input: CreateTaskInput) => Promise<void>;
-  transitionTask: (id: string, version: number, to: string) => Promise<void>;
+  updateTask: (id: string, version: number, fields: TaskFields) => Promise<Task>;
+  transitionTask: (id: string, version: number, to: string, reason?: string) => Promise<void>;
+  claimTask: (id: string, baseVersion: number, provisional?: boolean) => Promise<TaskClaimResult>;
+  releaseTask: (id: string, baseVersion: number) => Promise<Task>;
+  resolveTaskEditConflict: (id: string, version: number, fields: TaskFields) => Promise<Task>;
   triageNotification: (id: string, state: NotificationState) => Promise<void>;
   setInboxState: (state: NotificationState) => void;
   setFilter: (patch: Partial<Filters>) => void;
   clearFilters: () => void;
   setListTab: (tab: ListTab) => void;
+  setActiveView: (view: WorkspaceView) => void;
   selectEvent: (id: string | null) => void;
   selectSession: (id: string | null) => void;
   selectTask: (id: string | null) => void;
   selectNotification: (id: string | null) => void;
+  setFocusedGroupId: (id: string | null) => void;
+  toggleFocusedGroup: () => void;
+  jumpPromptTurn: (dir: -1 | 1) => void;
+  navigateList: (delta: 1 | -1) => void;
   setPaletteOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setRetentionOpen: (open: boolean) => void;
+  setAdminOpen: (open: boolean) => void;
+  setShortcutHelpOpen: (open: boolean) => void;
   noticeCompaction: (notice: CompactionNotice) => void;
   clearCompactionNotice: () => void;
 }
@@ -139,6 +164,12 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function stepIndex(length: number, currentIndex: number, delta: 1 | -1): number {
+  if (currentIndex === -1) return delta === 1 ? 0 : length - 1;
+  return (currentIndex + delta + length) % length;
+}
+
+/** Global Zustand store for connection state, live stream, lists, and navigation. */
 export const useStore = create<StoreState>((set, get) => ({
   ready: false,
   error: null,
@@ -155,15 +186,23 @@ export const useStore = create<StoreState>((set, get) => ({
   notifications: [],
   inboxState: 'inbox',
   backend: null,
+  config: null,
+  adapters: [],
   filters: EMPTY_FILTERS,
   listTab: 'sessions',
+  activeView: 'stream',
   selectedEventId: null,
   selectedSessionId: null,
   selectedTaskId: null,
   selectedNotificationId: null,
+  focusedGroupId: null,
+  groupToggleSignal: null,
+  promptJumpSignal: null,
   paletteOpen: false,
   settingsOpen: false,
   retentionOpen: false,
+  adminOpen: false,
+  shortcutHelpOpen: false,
   compactionNotice: null,
 
   async init() {
@@ -194,7 +233,10 @@ export const useStore = create<StoreState>((set, get) => ({
       directory: [],
       notifications: [],
       backend: null,
+      config: null,
+      adapters: [],
       listTab: 'sessions',
+      activeView: 'stream',
       selectedEventId: null,
       selectedSessionId: null,
       selectedTaskId: null,
@@ -211,6 +253,7 @@ export const useStore = create<StoreState>((set, get) => ({
       const b = await bootstrap();
       set({ bootstrap: b, ready: true, error: null });
       await get().refreshLists();
+      void get().refreshConfig();
       sse.start(0);
       refreshTimer = setInterval(() => void get().refreshLists(), LIST_REFRESH_MS);
     } catch (err) {
@@ -239,7 +282,10 @@ export const useStore = create<StoreState>((set, get) => ({
       directory: [],
       notifications: [],
       backend: null,
+      config: null,
+      adapters: [],
       listTab: 'sessions',
+      activeView: 'stream',
       selectedEventId: null,
       selectedSessionId: null,
       selectedTaskId: null,
@@ -324,18 +370,98 @@ export const useStore = create<StoreState>((set, get) => ({
     }
   },
 
+  async refreshConfig() {
+    if (get().mode !== 'local') return;
+    const [cfg, adp] = await Promise.all([
+      api.config().catch(() => null),
+      api.adapters().catch(() => null),
+    ]);
+    set({
+      ...(cfg ? { config: cfg } : {}),
+      ...(adp ? { adapters: adp.adapters } : {}),
+    });
+  },
+
   async createTask(input) {
     const { mode, connection } = get();
-    if (mode === 'team' && connection) await teamClient(connection).createTask(input);
-    else await api.createTask(input);
+    if (mode === 'team' && connection) {
+      const teamInput: CreateTeamTaskInput = {
+        title: input.title,
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.priority !== undefined ? { priority: input.priority } : {}),
+        ...(input.repoId !== undefined ? { repoId: input.repoId } : {}),
+        ...(input.expectedModules !== undefined ? { expectedModules: input.expectedModules } : {}),
+        ...(input.expectedFiles !== undefined ? { expectedFiles: input.expectedFiles } : {}),
+        ...(input.branch !== undefined ? { branch: input.branch } : {}),
+        ...(input.parentTaskId !== undefined ? { parentTaskId: input.parentTaskId } : {}),
+        ...(input.state !== undefined ? { state: input.state } : {}),
+        ...(input.acceptanceCriteria !== undefined
+          ? {
+              acceptanceCriteria: input.acceptanceCriteria
+                .split('\n')
+                .map((s) => s.trim())
+                .filter(Boolean),
+            }
+          : {}),
+      };
+      await teamClient(connection).createTask(teamInput);
+    } else {
+      await api.createTask(input);
+    }
     await get().refreshLists();
   },
 
-  async transitionTask(id, version, to) {
+  async updateTask(id, version, fields) {
     const { mode, connection } = get();
-    if (mode === 'team' && connection) await teamClient(connection).transitionTask(id, version, to);
-    else await api.transitionTask(id, version, to);
+    const res =
+      mode === 'team' && connection
+        ? await teamClient(connection).updateTask(id, version, fields)
+        : await api.updateTask(id, version, fields);
     await get().refreshLists();
+    return res.task;
+  },
+
+  async transitionTask(id, version, to, reason) {
+    const { mode, connection } = get();
+    if (mode === 'team' && connection)
+      await teamClient(connection).transitionTask(id, version, to, reason);
+    else await api.transitionTask(id, version, to, reason);
+    await get().refreshLists();
+  },
+
+  async claimTask(id, baseVersion, provisional) {
+    const { mode, connection } = get();
+    if (mode === 'team' && connection) {
+      const result = await teamClient(connection).claimTask(id, {
+        baseVersion,
+        ...(provisional !== undefined ? { provisional } : {}),
+      });
+      await get().refreshLists();
+      return result;
+    }
+    const res = await api.transitionTask(id, baseVersion, 'claimed');
+    await get().refreshLists();
+    return { ok: true, task: res.task, provisional: false };
+  },
+
+  async releaseTask(id, baseVersion) {
+    const { mode, connection } = get();
+    const res =
+      mode === 'team' && connection
+        ? await teamClient(connection).releaseTask(id, baseVersion)
+        : await api.transitionTask(id, baseVersion, 'ready');
+    await get().refreshLists();
+    return res.task;
+  },
+
+  async resolveTaskEditConflict(id, version, fields) {
+    const { mode, connection } = get();
+    const res =
+      mode === 'team' && connection
+        ? await teamClient(connection).resolveEditConflict(id, version, fields)
+        : await api.updateTask(id, version, fields);
+    await get().refreshLists();
+    return res.task;
   },
 
   async triageNotification(id, state) {
@@ -361,6 +487,10 @@ export const useStore = create<StoreState>((set, get) => ({
 
   setListTab(listTab) {
     set({ listTab });
+  },
+
+  setActiveView(activeView) {
+    set({ activeView });
   },
 
   selectEvent(selectedEventId) {
@@ -395,6 +525,56 @@ export const useStore = create<StoreState>((set, get) => ({
     });
   },
 
+  setFocusedGroupId(focusedGroupId) {
+    set({ focusedGroupId });
+  },
+
+  toggleFocusedGroup() {
+    set((s) =>
+      s.focusedGroupId
+        ? {
+            groupToggleSignal: {
+              groupId: s.focusedGroupId,
+              tick: (s.groupToggleSignal?.tick ?? 0) + 1,
+            },
+          }
+        : s,
+    );
+  },
+
+  jumpPromptTurn(dir) {
+    set((s) => ({
+      promptJumpSignal: { dir, tick: (s.promptJumpSignal?.tick ?? 0) + 1 },
+    }));
+  },
+
+  navigateList(delta) {
+    const state = get();
+    if (state.listTab === 'sessions' && state.sessions.length > 0) {
+      const idx = state.sessions.findIndex((s) => s.session_id === state.selectedSessionId);
+      const next = state.sessions[stepIndex(state.sessions.length, idx, delta)];
+      if (next) state.selectSession(next.session_id);
+      return;
+    }
+    if (state.listTab === 'tasks' && state.tasks.length > 0) {
+      const idx = state.tasks.findIndex((t) => t.task_id === state.selectedTaskId);
+      const next = state.tasks[stepIndex(state.tasks.length, idx, delta)];
+      if (next) state.selectTask(next.task_id);
+      return;
+    }
+    if (state.listTab === 'inbox' && state.notifications.length > 0) {
+      const idx = state.notifications.findIndex((n) => n.id === state.selectedNotificationId);
+      const next = state.notifications[stepIndex(state.notifications.length, idx, delta)];
+      if (next) state.selectNotification(next.id);
+      return;
+    }
+    if (state.listTab === 'repos' && state.repos.length > 0) {
+      const idx = state.repos.findIndex((r) => r.repo_id === state.filters.repo);
+      const next = state.repos[stepIndex(state.repos.length, idx, delta)];
+      if (next) state.setFilter({ repo: next.repo_id });
+    }
+  },
+
   setPaletteOpen(paletteOpen) {
     set({ paletteOpen });
   },
@@ -405,6 +585,14 @@ export const useStore = create<StoreState>((set, get) => ({
 
   setRetentionOpen(retentionOpen) {
     set({ retentionOpen });
+  },
+
+  setAdminOpen(adminOpen) {
+    set({ adminOpen });
+  },
+
+  setShortcutHelpOpen(shortcutHelpOpen) {
+    set({ shortcutHelpOpen });
   },
 
   noticeCompaction(notice) {

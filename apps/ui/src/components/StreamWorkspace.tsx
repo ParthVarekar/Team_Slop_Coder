@@ -7,7 +7,6 @@ import { Filters } from './Filters.js';
 export function StreamWorkspace() {
   const events = useStore((s) => s.events);
   const filters = useStore((s) => s.filters);
-  const selectedEventId = useStore((s) => s.selectedEventId);
   const selectEvent = useStore((s) => s.selectEvent);
   const status = useStore((s) => s.status);
   const mode = useStore((s) => s.mode);
@@ -72,7 +71,6 @@ export function StreamWorkspace() {
       <div className="min-h-0 flex-1">
         <ActivityStream
           groups={groups}
-          selectedEventId={selectedEventId}
           onSelect={selectEvent}
           paused={paused}
           onPausedChange={changePaused}

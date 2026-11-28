@@ -156,3 +156,77 @@ describe('selection side-effects', () => {
     expect(useStore.getState().filters).toEqual(EMPTY);
   });
 });
+
+describe('workspace navigation and list stepping', () => {
+  it('switches workspace views and modal states cleanly', () => {
+    useStore.getState().setActiveView('changes');
+    expect(useStore.getState().activeView).toBe('changes');
+    useStore.getState().setActiveView('merge');
+    expect(useStore.getState().activeView).toBe('merge');
+    useStore.getState().setAdminOpen(true);
+    expect(useStore.getState().adminOpen).toBe(true);
+    useStore.getState().setShortcutHelpOpen(true);
+    expect(useStore.getState().shortcutHelpOpen).toBe(true);
+    useStore.getState().setActiveView('stream');
+    useStore.getState().setAdminOpen(false);
+    useStore.getState().setShortcutHelpOpen(false);
+  });
+
+  it('steps through active list items via navigateList', () => {
+    useStore.setState({
+      listTab: 'tasks',
+      tasks: [
+        {
+          task_id: 't1',
+          project_id: 'p1',
+          repo_id: null,
+          number: 1,
+          title: 'First',
+          description: null,
+          priority: 'P1',
+          state: 'ready',
+          branch: null,
+          version: 0,
+          updated_at: null,
+        },
+        {
+          task_id: 't2',
+          project_id: 'p1',
+          repo_id: null,
+          number: 2,
+          title: 'Second',
+          description: null,
+          priority: 'P2',
+          state: 'backlog',
+          branch: null,
+          version: 0,
+          updated_at: null,
+        },
+      ],
+      selectedTaskId: null,
+    });
+    useStore.getState().navigateList(1);
+    expect(useStore.getState().selectedTaskId).toBe('t1');
+    useStore.getState().navigateList(1);
+    expect(useStore.getState().selectedTaskId).toBe('t2');
+    useStore.getState().navigateList(-1);
+    expect(useStore.getState().selectedTaskId).toBe('t1');
+  });
+
+  it('tracks focused group toggle and prompt jump signals', () => {
+    useStore.getState().setFocusedGroupId('evt_1');
+    const tickBefore = useStore.getState().groupToggleSignal?.tick ?? 0;
+    useStore.getState().toggleFocusedGroup();
+    expect(useStore.getState().focusedGroupId).toBe('evt_1');
+    expect(useStore.getState().groupToggleSignal).toEqual({
+      groupId: 'evt_1',
+      tick: tickBefore + 1,
+    });
+
+    useStore.getState().jumpPromptTurn(-1);
+    expect(useStore.getState().promptJumpSignal?.dir).toBe(-1);
+    const firstTick = useStore.getState().promptJumpSignal?.tick ?? 0;
+    useStore.getState().jumpPromptTurn(1);
+    expect(useStore.getState().promptJumpSignal).toEqual({ dir: 1, tick: firstTick + 1 });
+  });
+});

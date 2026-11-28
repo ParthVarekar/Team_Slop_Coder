@@ -54,6 +54,55 @@ export function ReposIcon(p: IconProps) {
   );
 }
 
+export function ChangesIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <rect x="2.5" y="2" width="11" height="12" rx="1.5" />
+      <path d="M5.5 6h5M8 4v4M5.5 11h5" />
+    </svg>
+  );
+}
+
+export function ConflictsIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M8 2.5L14 13H2z" />
+      <path d="M8 6.5v3M8 11.3v.2" />
+    </svg>
+  );
+}
+
+export function ValidationIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M8 1.8l5 2v4.2c0 3-2.1 5.1-5 6.2-2.9-1.1-5-3.2-5-6.2V3.8z" />
+      <path d="M5.6 8.1l1.7 1.7 3.2-3.4" />
+    </svg>
+  );
+}
+
+export function MergeIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <circle cx="4.5" cy="3.5" r="1.5" />
+      <circle cx="4.5" cy="12.5" r="1.5" />
+      <circle cx="11.5" cy="8" r="1.5" />
+      <path d="M4.5 5v6M4.5 5.5c0 1.8 2.4 2.5 5.5 2.5" />
+    </svg>
+  );
+}
+
+export function AdminIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+      <circle cx="5.5" cy="4.5" r="1.2" fill="currentColor" />
+      <circle cx="10.5" cy="8" r="1.2" fill="currentColor" />
+      <circle cx="6.5" cy="11.5" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function SearchIcon(p: IconProps) {
   return (
     <svg {...base(p)}>
@@ -114,6 +163,30 @@ export function ChevronIcon(p: IconProps) {
   );
 }
 
+export function ChevronUpIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M4 10l4-4 4 4" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M4 6l4 4 4-4" />
+    </svg>
+  );
+}
+
+export function ArrowDownIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <path d="M8 2.5v10.5M4 9l4 4 4-4" />
+    </svg>
+  );
+}
+
 export function CloseIcon(p: IconProps) {
   return (
     <svg {...base(p)}>
@@ -136,6 +209,15 @@ export function SettingsIcon(p: IconProps) {
     <svg {...base(p)}>
       <circle cx="8" cy="8" r="2.2" />
       <path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1" />
+    </svg>
+  );
+}
+
+export function KeyboardIcon(p: IconProps) {
+  return (
+    <svg {...base(p)}>
+      <rect x="1.8" y="3.5" width="12.4" height="9" rx="1.5" />
+      <path d="M4.2 6.5h1M7 6.5h1M9.8 6.5h1.8M4.2 9.5h7.6" />
     </svg>
   );
 }
