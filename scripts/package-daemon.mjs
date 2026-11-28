@@ -117,6 +117,15 @@ try {
 
   mkdirSync(outputDir, { recursive: true });
   cpSync(join(daemonDir, 'dist'), join(stage, 'dist'), { recursive: true });
+  const uiDistDir = join(root, 'apps', 'ui', 'dist');
+  let stagedUi = false;
+  if (existsSync(uiDistDir)) {
+    cpSync(uiDistDir, join(stage, 'ui-dist'), { recursive: true });
+    const files = Array.isArray(manifest.files) ? [...manifest.files] : ['dist'];
+    if (!files.includes('ui-dist')) files.push('ui-dist');
+    manifest.files = files;
+    stagedUi = true;
+  }
   cpSync(join(root, 'README.md'), join(stage, 'README.md'));
   writeFileSync(join(stage, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -131,7 +140,7 @@ try {
   }
   const archive = JSON.parse(packed.stdout);
   process.stdout.write(
-    `Packed ${archive.name}@${archive.version}: ${archive.filename} (${archive.files.length} files)\n`,
+    `Packed ${archive.name}@${archive.version}: ${archive.filename} (${archive.files.length} files${stagedUi ? ', includes ui-dist' : ''})\n`,
   );
 } finally {
   rmSync(stage, { recursive: true, force: true });

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { loadWeftConfig, mergeConfig, WeftConfigSchema, type WeftConfig } from '@weft/core';
 import { Daemon } from './daemon.js';
 import { createApiServer } from './api.js';
+import { formatInitResult, runInit, type InitProvider, type InitScope } from './init.js';
 
 interface ParsedArgs {
   command: string;
   positionals: string[];
   flags: Record<string, string>;
 }
+
+const BOOLEAN_FLAGS = new Set(['mcp', 'hooks', 'dry-run', 'uninstall', 'help']);
 
 function parseArgs(argv: string[]): ParsedArgs {
   const [command = 'help', ...rest] = argv;
@@ -21,7 +24,16 @@ function parseArgs(argv: string[]): ParsedArgs {
       positionals.push(arg);
       continue;
     }
+    const eqIndex = arg.indexOf('=');
+    if (eqIndex > 2) {
+      flags[arg.slice(2, eqIndex)] = arg.slice(eqIndex + 1);
+      continue;
+    }
     const key = arg.slice(2);
+    if (BOOLEAN_FLAGS.has(key)) {
+      flags[key] = 'true';
+      continue;
+    }
     const next = rest[i + 1];
     if (next !== undefined && !next.startsWith('--')) {
       flags[key] = next;
@@ -52,9 +64,12 @@ const HELP = `weft — local multi-agent coordination daemon
 Usage: weft <command> [flags]
 
 Commands:
-  start      Run the daemon + local API in the foreground
+  start      Run the daemon + local API (and UI if built) in the foreground
   stop       Stop a running daemon (via pidfile)
   status     Query a running daemon's /healthz
+  init       Configure Weft HTTP hooks and/or MCP in provider configs
+             (--provider claude-code|codex|cursor|qoder|opencode|all,
+              --mcp, --hooks, --scope user|project, --dry-run, --uninstall)
   mcp        Run the MCP coordination server over stdio (agent integration;
              requires a running daemon: weft start)
   repo       Manage watched repositories against a running daemon:
@@ -70,9 +85,18 @@ Flags:
   --port <port>      API bind port (default 7421)
   --mode <mode>      solo | team (default solo)
   --log-level <lvl>  trace|debug|info|warn|error|fatal
+  --ui-dir <dir>     Directory containing built UI static files (WEFT_UI_DIR)
 `;
 
 async function start(flags: Record<string, string>): Promise<void> {
+  if (flags['ui-dir'] === 'true') {
+    console.error('--ui-dir requires a directory path');
+    process.exitCode = 1;
+    return;
+  }
+  if (flags['ui-dir']) {
+    process.env.WEFT_UI_DIR = resolve(flags['ui-dir']);
+  }
   const config = resolveConfig(flags);
   const daemon = new Daemon({ config });
   await daemon.start();
@@ -241,8 +265,43 @@ async function mcpCommand(flags: Record<string, string>): Promise<void> {
   process.on('SIGTERM', () => void shutdown());
 }
 
+async function initCommand(flags: Record<string, string>): Promise<void> {
+  if (flags.provider === 'true') {
+    console.error('--provider requires one of: claude-code|codex|cursor|qoder|opencode|all');
+    process.exitCode = 1;
+    return;
+  }
+  if (flags.scope === 'true') {
+    console.error('--scope requires user or project');
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    const config = resolveConfig(flags);
+    const result = runInit({
+      ...(flags.provider ? { provider: flags.provider as InitProvider } : {}),
+      ...(flags.scope ? { scope: flags.scope as InitScope } : {}),
+      ...(flags.mcp === 'true' ? { mcp: true } : {}),
+      ...(flags.hooks === 'true' ? { hooks: true } : {}),
+      ...(flags['dry-run'] === 'true' ? { dryRun: true } : {}),
+      ...(flags.uninstall === 'true' ? { uninstall: true } : {}),
+      dataDir: config.dataDir,
+      host: config.hooks.host,
+      port: config.hooks.port,
+    });
+    console.log(formatInitResult(result));
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = 1;
+  }
+}
+
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgs(process.argv.slice(2));
+  if (flags.help === 'true') {
+    console.log(HELP);
+    return;
+  }
   switch (command) {
     case 'start':
       await start(flags);
@@ -252,6 +311,9 @@ async function main(): Promise<void> {
       break;
     case 'status':
       await status(flags);
+      break;
+    case 'init':
+      await initCommand(flags);
       break;
     case 'mcp':
       await mcpCommand(flags);

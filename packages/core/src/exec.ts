@@ -72,14 +72,26 @@ function killTree(child: ChildProcess): void {
   const pid = child.pid;
   if (pid === undefined) return;
   if (process.platform === 'win32') {
+    const fallback = (): void => {
+      try {
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill('SIGKILL');
+        }
+      } catch {
+        /* child already exited */
+      }
+    };
     try {
       const killer = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], {
         windowsHide: true,
         stdio: 'ignore',
       });
-      killer.on('error', () => child.kill('SIGKILL'));
+      killer.on('error', fallback);
+      killer.on('exit', (code, signal) => {
+        if (code !== 0 || signal !== null) fallback();
+      });
     } catch {
-      child.kill('SIGKILL');
+      fallback();
     }
   } else {
     try {
