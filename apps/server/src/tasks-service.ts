@@ -33,6 +33,10 @@ const claimsRecorded = metrics.counter(
   'weft_server_tasks_completion_claims_total',
   'Completion claims recorded',
 );
+const commentsAdded = metrics.counter(
+  'weft_server_tasks_comments_total',
+  'Task comments added',
+);
 
 // ---------------------------------------------------------------------------
 // Snapshot helpers (the fold reducer + types live in @weft/protocol)
@@ -262,6 +266,21 @@ export interface CompletionClaim {
   claimed_at: string;
   claim_text: string | null;
   evidence_state: string;
+}
+
+export const TaskCommentSchema = z
+  .string()
+  .min(1)
+  .max(16_000)
+  .refine((s) => s.trim().length > 0, 'comment body must not be blank');
+
+export interface TaskComment {
+  id: string;
+  task_id: string;
+  author: Actor;
+  body: string;
+  handoff_bundle: Record<string, unknown> | null;
+  ts: string;
 }
 
 export interface ListOptions {
@@ -611,6 +630,87 @@ export class TaskService {
       claimed_at: r.claimed_at instanceof Date ? r.claimed_at.toISOString() : String(r.claimed_at),
       claim_text: r.claim_text == null ? null : String(r.claim_text),
       evidence_state: String(r.evidence_state),
+    }));
+  }
+
+  /**
+   * Append a redacted discussion comment on a task, recording both task_events
+   * and a durable task.commented coordination event in the same transaction.
+   */
+  async addComment(
+    projectId: string,
+    taskId: string,
+    body: string,
+    origin: Origin,
+  ): Promise<TaskComment> {
+    const parsedBody = parse(TaskCommentSchema, body);
+    const redactedBody = redact(parsedBody);
+    return withTransaction(this.pool, async (client) => {
+      const current = await lockSnapshot(client, taskId, projectId);
+      const id = makeId('comment');
+      const ts = new Date().toISOString();
+      await client.query(
+        `INSERT INTO task_comments (id, task_id, author, body, ts)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [id, taskId, JSON.stringify(origin.actor), redactedBody, ts],
+      );
+      const payload = { comment_id: id, author: origin.actor, body: redactedBody };
+      await appendTaskEvent(client, taskId, {
+        type: 'task.commented',
+        version: current.version,
+        actor: origin.actor,
+        payload,
+      });
+      await appendCoordinationEvent(client, {
+        projectId,
+        deviceId: origin.deviceId,
+        type: 'task.commented',
+        actor: origin.actor,
+        payload,
+        taskId,
+        ...(current.repo_id ? { repoId: current.repo_id } : {}),
+      });
+      await recordAudit(clientExecutor(client), {
+        projectId,
+        actor: origin.actor,
+        action: 'task.commented',
+        subject: `task:${taskId}`,
+      });
+      commentsAdded.inc();
+      return {
+        id,
+        task_id: taskId,
+        author: origin.actor,
+        body: redactedBody,
+        handoff_bundle: null,
+        ts,
+      };
+    });
+  }
+
+  async listComments(projectId: string, taskId: string, limit = 200): Promise<TaskComment[]> {
+    await this.requireTaskPool(taskId, projectId);
+    const safeLimit = Math.min(1000, Math.max(1, Math.trunc(limit) || 200));
+    const res = await this.pool.query(
+      `SELECT id, task_id, author, body, handoff_bundle, ts
+         FROM task_comments
+        WHERE task_id = $1
+        ORDER BY ts ASC, id ASC
+        LIMIT $2`,
+      [taskId, safeLimit],
+    );
+    return res.rows.map((r) => ({
+      id: String(r.id),
+      task_id: String(r.task_id),
+      author: (typeof r.author === 'string' ? JSON.parse(r.author) : r.author) as Actor,
+      body: String(r.body),
+      handoff_bundle:
+        r.handoff_bundle == null
+          ? null
+          : ((typeof r.handoff_bundle === 'string'
+              ? JSON.parse(r.handoff_bundle)
+              : r.handoff_bundle) as Record<string, unknown>),
+      ts: r.ts instanceof Date ? r.ts.toISOString() : String(r.ts),
     }));
   }
 

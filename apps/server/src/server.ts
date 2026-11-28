@@ -72,6 +72,15 @@ import {
 } from './webhook-service.js';
 import type { WebhookTransport } from './webhook-transport.js';
 import { CentralRetentionService } from './retention.js';
+import {
+  ProvisioningService,
+  ProvisioningError,
+  CreateOrgSchema,
+  CreateTeamSchema,
+  CreateProjectSchema,
+  CreateUserSchema,
+} from './provisioning.js';
+import { registerStaticUi, resolveUiDir } from './ui-static.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -106,6 +115,36 @@ const EventsQuery = z.object({
   afterSeq: z.coerce.number().int().nonnegative().default(0),
   limit: z.coerce.number().int().min(1).max(1000).default(200),
 });
+const EventSearchQuery = z.object({
+  projectId: z.string().min(1).optional(),
+  q: z.string().max(500).optional(),
+  type: z.string().min(1).max(200).optional(),
+  sessionId: z.string().min(1).optional(),
+  taskId: z.string().min(1).optional(),
+  repoId: z.string().min(1).optional(),
+  afterSeq: z.coerce.number().int().nonnegative().optional(),
+  beforeSeq: z.coerce.number().int().nonnegative().optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});
+const ListOrgsQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+});
+const ListTeamsQuery = z.object({
+  orgId: z.string().trim().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+});
+const ListProjectsQuery = z.object({
+  teamId: z.string().trim().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+});
+const ListUsersQuery = z.object({
+  orgId: z.string().trim().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+});
+
+function escapeLike(input: string): string {
+  return input.replace(/[!%_]/g, (ch) => `!${ch}`);
+}
 const HandoffChangesQuery = z
   .object({
     projectId: z.string().min(1).optional(),
@@ -185,6 +224,18 @@ const ClaimCompletionBody = z.object({
   projectId: z.string().min(1).optional(),
   claim_text: z.string().min(1).max(8000),
   session_id: z.string().min(1).optional(),
+});
+const TaskCommentsQuery = z.object({
+  projectId: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+});
+const TaskCommentBody = z.object({
+  projectId: z.string().min(1).optional(),
+  body: z
+    .string()
+    .min(1)
+    .max(16_000)
+    .refine((s) => s.trim().length > 0, 'comment body must not be blank'),
 });
 const ValidationRunsQuery = z.object({
   projectId: z.string().min(1).optional(),
@@ -331,6 +382,7 @@ export async function createServer(
     webhookConfig.masterKey === undefined
       ? undefined
       : parseWebhookMasterKey(webhookConfig.masterKey);
+  const uiDir = config.uiDir !== undefined ? resolveUiDir(config.uiDir) : undefined;
   const db = await openCentralDatabase(config.databaseUrl, logger);
   const app = Fastify({ logger: false, bodyLimit: 1_048_576 });
   // The browser UI calls this API cross-origin with a Bearer token (no cookies),
@@ -349,6 +401,7 @@ export async function createServer(
     maxAge: 86_400,
   });
   const auth = new AuthService(db.pool, options.adminSecret, logger);
+  const provisioning = new ProvisioningService(db.pool, logger);
   const serverDeviceId = makeId('device');
   const conflicts = new ConflictService(db.pool, serverDeviceId, logger);
   const reservations = new ReservationService(db.pool, serverDeviceId, logger);
@@ -394,6 +447,8 @@ export async function createServer(
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof AuthError) return reply.code(err.status).send({ error: err.reason });
+    if (err instanceof ProvisioningError)
+      return reply.code(err.status).send({ error: err.code, message: err.message });
     if (err instanceof RetentionError)
       return reply.code(err.status).send({ error: err.code, message: err.message });
     if (err instanceof TaskError) {
@@ -539,6 +594,30 @@ export async function createServer(
     return { ctx, projectId: requestedProjectId ?? null };
   }
 
+  async function requireBootstrap(
+    req: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<AuthContext | null> {
+    const ctx = req.auth;
+    if (!ctx) {
+      await reply.code(401).send({ error: 'unauthorized' });
+      return null;
+    }
+    if (ctx.kind !== 'bootstrap') {
+      if (ctx.projectId) {
+        await auth.recordDenial(
+          ctx.projectId,
+          'bootstrap_only',
+          actorOf(ctx),
+          ctx.tokenId ?? undefined,
+        );
+      }
+      await reply.code(403).send({ error: 'forbidden', reason: 'bootstrap_only' });
+      return null;
+    }
+    return ctx;
+  }
+
   // Cross-platform graceful shutdown (Windows signals are unreliable).
   app.post('/v1/shutdown', async (req, reply) => {
     if (req.auth?.kind !== 'bootstrap')
@@ -608,6 +687,84 @@ export async function createServer(
       // Range notices belong to the client's original cursor, even when the
       // event query resumes forward below the min_seq watermark after resync.
       ranges: await retention.ranges(projectId, q.data.afterSeq, lastRowSeq),
+    });
+  });
+
+  app.get('/v1/events/search', async (req, reply) => {
+    const parsed = EventSearchQuery.safeParse(req.query);
+    if (!parsed.success)
+      return reply.code(400).send({ error: 'validation', message: parsed.error.message });
+    const g = await guard(req, reply, 'read', parsed.data.projectId);
+    if (!g) return;
+    const projectId = g.projectId;
+    if (!projectId)
+      return reply.code(400).send({ error: 'validation', message: 'projectId is required' });
+
+    const q = parsed.data;
+    const params: unknown[] = [projectId];
+    const conditions: string[] = ['project_id = $1'];
+
+    if (q.type !== undefined) {
+      params.push(q.type);
+      conditions.push(`type = $${params.length}`);
+    }
+    if (q.sessionId !== undefined) {
+      params.push(q.sessionId);
+      conditions.push(`session_id = $${params.length}`);
+    }
+    if (q.taskId !== undefined) {
+      params.push(q.taskId);
+      conditions.push(`task_id = $${params.length}`);
+    }
+    if (q.repoId !== undefined) {
+      params.push(q.repoId);
+      conditions.push(`repo_id = $${params.length}`);
+    }
+    if (q.afterSeq !== undefined) {
+      params.push(q.afterSeq);
+      conditions.push(`global_seq > $${params.length}`);
+    }
+    if (q.beforeSeq !== undefined) {
+      params.push(q.beforeSeq);
+      conditions.push(`global_seq < $${params.length}`);
+    }
+    const searchTerm = q.q?.trim();
+    if (searchTerm) {
+      params.push(`%${escapeLike(searchTerm)}%`);
+      const p = `$${params.length}`;
+      conditions.push(`(type ILIKE ${p} ESCAPE '!' OR payload::text ILIKE ${p} ESCAPE '!')`);
+    }
+
+    const order = q.afterSeq !== undefined && q.beforeSeq === undefined ? 'ASC' : 'DESC';
+    params.push(q.limit + 1);
+    const rows = await db.pool.query(
+      `SELECT event_id, v, device_id, project_id, repo_id, session_id, provider_session_id,
+              task_id, seq, global_seq, ts, received_at, type, actor, payload, privacy
+         FROM events
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY global_seq ${order}
+        LIMIT $${params.length}`,
+      params,
+    );
+    const hasMore = rows.rows.length > q.limit;
+    const pageRows = hasMore ? rows.rows.slice(0, q.limit) : rows.rows;
+    const events = pageRows.map(mapStoredEvent);
+    const tail = events.length > 0 ? events[events.length - 1] : undefined;
+
+    const stream = await db.pool.query(
+      'SELECT last_seq, min_seq FROM project_stream_seq WHERE project_id = $1',
+      [projectId],
+    );
+    const srow = stream.rows[0];
+    return reply.send({
+      events,
+      has_more: hasMore,
+      next_before_seq: order === 'DESC' && hasMore && tail ? tail.global_seq : null,
+      next_after_seq: order === 'ASC' && hasMore && tail ? tail.global_seq : null,
+      cursor: {
+        last_seq: srow ? Number(srow.last_seq) : 0,
+        min_seq: srow ? Number(srow.min_seq) : 0,
+      },
     });
   });
 
@@ -854,6 +1011,31 @@ export async function createServer(
     if (!g.projectId)
       return reply.code(400).send({ error: 'validation', message: 'projectId is required' });
     return reply.send({ claims: await tasks.listClaims(id, g.projectId) });
+  });
+
+  app.get('/v1/tasks/:id/comments', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const q = TaskCommentsQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'validation', message: q.error.message });
+    const g = await guard(req, reply, 'read', q.data.projectId);
+    if (!g) return;
+    if (!g.projectId)
+      return reply.code(400).send({ error: 'validation', message: 'projectId is required' });
+    return reply.send({ comments: await tasks.listComments(g.projectId, id, q.data.limit) });
+  });
+
+  app.post('/v1/tasks/:id/comments', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = TaskCommentBody.safeParse(req.body);
+    if (!body.success)
+      return reply.code(400).send({ error: 'validation', message: body.error.message });
+    const g = await guard(req, reply, 'mutate', body.data.projectId);
+    if (!g) return;
+    if (!g.projectId)
+      return reply.code(400).send({ error: 'validation', message: 'projectId is required' });
+    const comment = await tasks.addComment(g.projectId, id, body.data.body, originOf(g.ctx));
+    hub.notify(g.projectId);
+    return reply.code(201).send({ comment });
   });
 
   app.post('/v1/tasks/:id/claim', async (req, reply) => {
@@ -1669,6 +1851,87 @@ export async function createServer(
     return reply.send(result);
   });
 
+  // --- Bootstrap-only tenant/user provisioning (never accessible to project tokens) ---
+  app.post('/v1/admin/orgs', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const body = CreateOrgSchema.safeParse(req.body);
+    if (!body.success)
+      return reply.code(400).send({ error: 'validation', message: body.error.message });
+    const organization = await provisioning.createOrg(body.data);
+    return reply.code(201).send({ organization });
+  });
+
+  app.get('/v1/admin/orgs', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const q = ListOrgsQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'validation', message: q.error.message });
+    return reply.send({ organizations: await provisioning.listOrgs(q.data.limit) });
+  });
+
+  app.post('/v1/admin/teams', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const body = CreateTeamSchema.safeParse(req.body);
+    if (!body.success)
+      return reply.code(400).send({ error: 'validation', message: body.error.message });
+    const team = await provisioning.createTeam(body.data);
+    return reply.code(201).send({ team });
+  });
+
+  app.get('/v1/admin/teams', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const q = ListTeamsQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'validation', message: q.error.message });
+    return reply.send({
+      teams: await provisioning.listTeams({
+        ...(q.data.orgId ? { orgId: q.data.orgId } : {}),
+        limit: q.data.limit,
+      }),
+    });
+  });
+
+  app.post('/v1/admin/projects', async (req, reply) => {
+    const ctx = await requireBootstrap(req, reply);
+    if (!ctx) return;
+    const body = CreateProjectSchema.safeParse(req.body);
+    if (!body.success)
+      return reply.code(400).send({ error: 'validation', message: body.error.message });
+    const project = await provisioning.createProject(body.data, actorOf(ctx));
+    return reply.code(201).send({ project });
+  });
+
+  app.get('/v1/admin/projects', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const q = ListProjectsQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'validation', message: q.error.message });
+    return reply.send({
+      projects: await provisioning.listProjects({
+        ...(q.data.teamId ? { teamId: q.data.teamId } : {}),
+        limit: q.data.limit,
+      }),
+    });
+  });
+
+  app.post('/v1/admin/users', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const body = CreateUserSchema.safeParse(req.body);
+    if (!body.success)
+      return reply.code(400).send({ error: 'validation', message: body.error.message });
+    const user = await provisioning.createUser(body.data);
+    return reply.code(201).send({ user });
+  });
+
+  app.get('/v1/admin/users', async (req, reply) => {
+    if (!(await requireBootstrap(req, reply))) return;
+    const q = ListUsersQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'validation', message: q.error.message });
+    return reply.send({
+      users: await provisioning.listUsers({
+        ...(q.data.orgId ? { orgId: q.data.orgId } : {}),
+        limit: q.data.limit,
+      }),
+    });
+  });
+
   app.post('/v1/admin/tokens', async (req, reply) => {
     const body = IssueTokenBody.safeParse(req.body);
     if (!body.success)
@@ -1740,6 +2003,11 @@ export async function createServer(
     const limit = query.limit ? Math.min(1000, Math.max(1, Number(query.limit) || 100)) : 100;
     return reply.send({ records: await readAudit(poolExecutor(db.pool), g.projectId, limit) });
   });
+
+  if (uiDir !== undefined) {
+    registerStaticUi(app, uiDir);
+    logger.info({ uiDir }, 'static UI serving enabled');
+  }
 
   let closed = false;
   const close = async (): Promise<void> => {

@@ -1,7 +1,16 @@
 #!/usr/bin/env node
-import { chmodSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  realpathSync,
+} from 'node:fs';
+import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import type { z } from 'zod';
 import { loadConfig, mergeConfig } from '@weft/core';
 import {
@@ -10,15 +19,22 @@ import {
   SERVER_ENV_MAP,
   type ServerConfig,
 } from './config.js';
+import { AuthService, type Role } from './auth.js';
+import { openCentralDatabase } from './db.js';
+import {
+  ProvisioningService,
+  type BootstrapInput,
+  type BootstrapResult,
+} from './provisioning.js';
 import { createServer } from './server.js';
 
-interface ParsedArgs {
+export interface ParsedArgs {
   command: string;
   positionals: string[];
   flags: Record<string, string>;
 }
 
-function parseArgs(argv: string[]): ParsedArgs {
+export function parseArgs(argv: string[]): ParsedArgs {
   const [command = 'help', ...rest] = argv;
   const flags: Record<string, string> = {};
   const positionals: string[] = [];
@@ -44,7 +60,7 @@ function readFileFlag(flags: Record<string, string>): unknown {
   return flags.config ? JSON.parse(readFileSync(flags.config, 'utf8')) : undefined;
 }
 
-function resolveConfig(flags: Record<string, string>): ServerConfig {
+export function resolveConfig(flags: Record<string, string>): ServerConfig {
   const file = readFileFlag(flags);
   const overrides: Record<string, unknown> = {};
   if (flags['data-dir']) overrides.dataDir = flags['data-dir'];
@@ -53,6 +69,7 @@ function resolveConfig(flags: Record<string, string>): ServerConfig {
   if (flags.port) overrides.port = Number(flags.port);
   if (flags['log-level']) overrides.logLevel = flags['log-level'];
   if (flags['cors-origin']) overrides.corsOrigin = flags['cors-origin'];
+  if (flags['ui-dir']) overrides.uiDir = flags['ui-dir'];
   // Fold flags into the file layer so required fields (databaseUrl) validate,
   // then re-apply them last so flags win over the environment.
   const fileObj =
@@ -103,21 +120,42 @@ Commands:
   start      Run the team server in the foreground (applies central migrations)
   stop       Stop a running server (authenticated HTTP shutdown, pidfile fallback)
   status     Query a running server's /healthz
+  bootstrap  Idempotently seed org, team, project, user, memberships, and optional device/token
 
 Flags:
   --config <file>        JSON config file
   --data-dir <dir>       State directory (default .weft-server)
-  --database-url <url>   Postgres connection URL (required for start)
+  --database-url <url>   Postgres connection URL (required for start, bootstrap)
   --host <host>          API bind host (default 127.0.0.1)
   --port <port>          API bind port (default 7420)
   --log-level <lvl>      trace|debug|info|warn|error|fatal
   --cors-origin <list>   Browser origins allowed to call the API (default *;
                          comma-separated allowlist to restrict)
+  --ui-dir <dir>         Optional directory with built browser UI assets (disabled when unset)
+
+Bootstrap flags:
+  --org-name <name>      Organization name (default "Local organization")
+  --org-slug <slug>      Organization slug (default "local")
+  --team-name <name>     Team name (default "Local team")
+  --team-slug <slug>     Team slug (default "local")
+  --project-name <name>  Project name (default "Local project")
+  --project-slug <slug>  Project slug (default "local")
+  --email <email>        Initial user email (default "developer@example.invalid")
+  --display-name <name>  Initial user display name (default "Developer")
+  --role <role>          Initial membership/token role: viewer|member|admin (default "admin")
+  --role-global <role>   Global user role: viewer|member|admin (default matches --role)
+  --device-id <id>       Optional device ID to seed/upsert
+  --hostname <host>      Optional device hostname (seeds a device if set)
+  --os <os>              Optional device OS (seeds a device if set)
+  --with-device          Seed a device even without --hostname/--os/--device-id
+  --issue-token [name]   Issue a project-scoped API token and print it in JSON output
+  --token-name <name>    Name for the issued token (default "bootstrap")
+  --expires-in-days <n>  Optional token expiry in days
 
 Environment:
   WEFT_DATABASE_URL, WEFT_SERVER_HOST, WEFT_SERVER_PORT,
-  WEFT_SERVER_DATA_DIR, WEFT_LOG_LEVEL, WEFT_SERVER_CORS_ORIGIN
-  WEFT_SERVER_WEBHOOKS_ENABLED, WEFT_SERVER_WEBHOOK_MASTER_KEY,
+  WEFT_SERVER_DATA_DIR, WEFT_LOG_LEVEL, WEFT_SERVER_CORS_ORIGIN,
+  WEFT_SERVER_UI_DIR, WEFT_SERVER_WEBHOOKS_ENABLED, WEFT_SERVER_WEBHOOK_MASTER_KEY,
   WEFT_SERVER_WEBHOOK_POLL_INTERVAL_MS, WEFT_SERVER_WEBHOOK_TIMEOUT_MS,
   WEFT_SERVER_WEBHOOK_CONCURRENCY, WEFT_SERVER_WEBHOOK_BACKOFF_BASE_MS,
   WEFT_SERVER_WEBHOOK_BACKOFF_CAP_MS, WEFT_SERVER_WEBHOOK_MAX_ATTEMPTS,
@@ -216,6 +254,42 @@ async function stop(flags: Record<string, string>): Promise<void> {
   }
 }
 
+export async function bootstrapCommand(flags: Record<string, string>): Promise<BootstrapResult> {
+  const config = resolveConfig(flags);
+  const db = await openCentralDatabase(config.databaseUrl);
+  try {
+    const provisioning = new ProvisioningService(db.pool);
+    const auth = new AuthService(db.pool);
+    const issueFlag = flags['issue-token'];
+    const issueToken = issueFlag !== undefined && issueFlag !== 'false';
+    const tokenName =
+      flags['token-name'] ??
+      (issueFlag && issueFlag !== 'true' && issueFlag !== 'false' ? issueFlag : undefined);
+    const input: BootstrapInput = {
+      ...(flags['org-name'] ? { orgName: flags['org-name'] } : {}),
+      ...(flags['org-slug'] ? { orgSlug: flags['org-slug'] } : {}),
+      ...(flags['team-name'] ? { teamName: flags['team-name'] } : {}),
+      ...(flags['team-slug'] ? { teamSlug: flags['team-slug'] } : {}),
+      ...(flags['project-name'] ? { projectName: flags['project-name'] } : {}),
+      ...(flags['project-slug'] ? { projectSlug: flags['project-slug'] } : {}),
+      ...(flags.email ? { email: flags.email } : {}),
+      ...(flags['display-name'] ? { displayName: flags['display-name'] } : {}),
+      ...(flags.role ? { role: flags.role as Role } : {}),
+      ...(flags['role-global'] ? { roleGlobal: flags['role-global'] as Role } : {}),
+      ...(flags['device-id'] ? { deviceId: flags['device-id'] } : {}),
+      ...(flags.hostname ? { hostname: flags.hostname } : {}),
+      ...(flags.os ? { os: flags.os } : {}),
+      ...(flags['with-device'] === 'true' ? { withDevice: true } : {}),
+      ...(issueToken ? { issueToken: true } : {}),
+      ...(tokenName ? { tokenName } : {}),
+      ...(flags['expires-in-days'] ? { expiresInDays: Number(flags['expires-in-days']) } : {}),
+    };
+    return await provisioning.bootstrap(input, auth);
+  } finally {
+    await db.close();
+  }
+}
+
 async function main(): Promise<void> {
   const { command, flags } = parseArgs(process.argv.slice(2));
   try {
@@ -229,6 +303,11 @@ async function main(): Promise<void> {
       case 'status':
         await status(flags);
         break;
+      case 'bootstrap': {
+        const result = await bootstrapCommand(flags);
+        console.log(JSON.stringify(result, null, 2));
+        break;
+      }
       default:
         console.log(HELP);
     }
@@ -238,4 +317,14 @@ async function main(): Promise<void> {
   }
 }
 
-void main();
+function isCliEntrypoint(): boolean {
+  const arg = process.argv[1];
+  if (!arg) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(arg);
+  } catch {
+    return resolve(fileURLToPath(import.meta.url)) === resolve(arg);
+  }
+}
+
+if (isCliEntrypoint()) void main();
