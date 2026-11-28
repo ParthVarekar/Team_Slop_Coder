@@ -3,11 +3,7 @@ import { api } from '../api/client.js';
 import { useStore } from '../store/useStore.js';
 import { shortId } from '../lib/format.js';
 import type { RepoChange, RepoDiff, Worktree } from '../lib/types.js';
-import {
-  DiffViewer,
-  formatDiffBytes,
-  type DiffViewMode,
-} from './DiffViewer.js';
+import { DiffViewer, formatDiffBytes, type DiffViewMode } from './DiffViewer.js';
 import { ChevronIcon, RefreshIcon, ReposIcon, SearchIcon } from './icons.js';
 
 export type { RepoChange } from '../lib/types.js';
@@ -145,7 +141,12 @@ export function buildFileTree(changes: readonly RepoChange[]): FileTreeNode[] {
       const seg = parts[i]!;
       let next = cursor.dirs.get(seg);
       if (!next) {
-        next = { name: seg, path: cursor.path ? `${cursor.path}/${seg}` : seg, dirs: new Map(), files: [] };
+        next = {
+          name: seg,
+          path: cursor.path ? `${cursor.path}/${seg}` : seg,
+          dirs: new Map(),
+          files: [],
+        };
         cursor.dirs.set(seg, next);
       }
       cursor = next;
@@ -153,7 +154,9 @@ export function buildFileTree(changes: readonly RepoChange[]): FileTreeNode[] {
     const fileName = parts[parts.length - 1]!;
     cursor.files.push({ kind: 'file', name: fileName, path: change.path, change });
   }
-  const topDirs = [...root.dirs.values()].map(finalizeDir).sort((a, b) => a.name.localeCompare(b.name));
+  const topDirs = [...root.dirs.values()]
+    .map(finalizeDir)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const topFiles = [...root.files].sort((a, b) => a.name.localeCompare(b.name));
   return [...topDirs, ...topFiles];
 }
@@ -193,8 +196,8 @@ function TreeRows({
                 <span className="truncate font-mono">{node.name}</span>
                 <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-fg-subtle">
                   {node.added > 0 && <span className="text-success">+{node.added}</span>}{' '}
-                  {node.removed > 0 && <span className="text-danger">-{node.removed}</span>}{' '}
-                  ({node.fileCount})
+                  {node.removed > 0 && <span className="text-danger">-{node.removed}</span>} (
+                  {node.fileCount})
                 </span>
               </button>
               {!collapsed && (
@@ -493,7 +496,10 @@ export function ChangesView() {
           <aside className="flex w-[280px] shrink-0 flex-col border-r border-line bg-canvas-subtle/30">
             <div className="flex flex-col gap-2 border-b border-line p-2">
               <div className="relative flex items-center">
-                <SearchIcon size={12} className="pointer-events-none absolute left-2 text-fg-subtle" />
+                <SearchIcon
+                  size={12}
+                  className="pointer-events-none absolute left-2 text-fg-subtle"
+                />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}

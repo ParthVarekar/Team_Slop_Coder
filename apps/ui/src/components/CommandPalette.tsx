@@ -100,10 +100,18 @@ export function CommandPalette({
         </Command.Empty>
 
         <Command.Group heading="Navigate" className={HEADING}>
-          <Command.Item className={ITEM} value="navigate stream activity" onSelect={navView('stream')}>
+          <Command.Item
+            className={ITEM}
+            value="navigate stream activity"
+            onSelect={navView('stream')}
+          >
             <ActivityIcon size={15} /> Activity stream
           </Command.Item>
-          <Command.Item className={ITEM} value="navigate changes diff" onSelect={navView('changes')}>
+          <Command.Item
+            className={ITEM}
+            value="navigate changes diff"
+            onSelect={navView('changes')}
+          >
             <ChangesIcon size={15} /> Changes &amp; diff
           </Command.Item>
           <Command.Item

@@ -17,14 +17,22 @@ export const SHORTCUT_DEFINITIONS: readonly ShortcutDefinition[] = [
   { keys: 'G then T', description: 'Go to Tasks & Stream', category: 'Navigation (G then …)' },
   { keys: 'G then C', description: 'Go to Changes & Diff', category: 'Navigation (G then …)' },
   { keys: 'G then V', description: 'Go to Validation & TIA', category: 'Navigation (G then …)' },
-  { keys: 'G then Q', description: 'Go to Merge Queue & Health', category: 'Navigation (G then …)' },
+  {
+    keys: 'G then Q',
+    description: 'Go to Merge Queue & Health',
+    category: 'Navigation (G then …)',
+  },
   { keys: 'J / K', description: 'Next / previous item in active list', category: 'Lists & Inbox' },
   {
     keys: '1 / 2 / 3',
     description: 'Triage selected notification: Accept / Decline / Snooze',
     category: 'Lists & Inbox',
   },
-  { keys: '{ / }', description: 'Jump to previous / next prompt turn', category: 'Activity Stream' },
+  {
+    keys: '{ / }',
+    description: 'Jump to previous / next prompt turn',
+    category: 'Activity Stream',
+  },
   { keys: 'E', description: 'Expand / collapse focused stream group', category: 'Activity Stream' },
 ];
 

@@ -19,73 +19,21 @@ const RetentionSettings = lazy(() =>
 const ShortcutHelp = lazy(() =>
   import('./components/ShortcutHelp.js').then((m) => ({ default: m.ShortcutHelp })),
 );
-
-// Note: ChangesView, ConflictsView, ValidationView, MergeHealthView, and AdminSettings
-// live on the @ui-panels branch and will be wired via React.lazy upon merge.
-function PanelPlaceholder({ title }: { title: string }) {
-  return (
-    <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 bg-canvas p-6 text-center">
-      <h1 className="text-sm font-semibold text-fg">{title}</h1>
-      <p className="max-w-sm text-xs text-fg-muted">
-        This panel renders the {title.toLowerCase()} workspace once the panel module is merged.
-      </p>
-    </main>
-  );
-}
-
-function AdminSettingsFallback({ onDone }: { onDone: () => void }) {
-  const setSettingsOpen = useStore((s) => s.setSettingsOpen);
-  const setRetentionOpen = useStore((s) => s.setRetentionOpen);
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
-      onClick={onDone}
-      role="presentation"
-    >
-      <div
-        className="w-[min(440px,92vw)] rounded-xl border border-line bg-canvas-subtle p-5 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Admin settings"
-      >
-        <h2 className="text-sm font-semibold text-fg">Adapters &amp; Webhooks Admin</h2>
-        <p className="mt-1 text-xs text-fg-muted">
-          Adapter capability manifests and webhook management integrate with the AdminSettings panel.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              onDone();
-              setSettingsOpen(true);
-            }}
-            className="rounded border border-line bg-canvas px-3 py-1.5 text-xs text-fg hover:border-accent"
-          >
-            Connection settings
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDone();
-              setRetentionOpen(true);
-            }}
-            className="rounded border border-line bg-canvas px-3 py-1.5 text-xs text-fg hover:border-accent"
-          >
-            Retention and compaction
-          </button>
-          <button
-            type="button"
-            onClick={onDone}
-            className="ml-auto rounded bg-accent-emphasis px-3 py-1.5 text-xs font-medium text-white hover:bg-accent"
-          >
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const ChangesView = lazy(() =>
+  import('./components/ChangesView.js').then((m) => ({ default: m.ChangesView })),
+);
+const ConflictsView = lazy(() =>
+  import('./components/ConflictsView.js').then((m) => ({ default: m.ConflictsView })),
+);
+const ValidationView = lazy(() =>
+  import('./components/ValidationView.js').then((m) => ({ default: m.ValidationView })),
+);
+const MergeHealthView = lazy(() =>
+  import('./components/MergeHealthView.js').then((m) => ({ default: m.MergeHealthView })),
+);
+const AdminSettings = lazy(() =>
+  import('./components/AdminSettings.js').then((m) => ({ default: m.AdminSettings })),
+);
 
 const VIEW_TABS: { view: WorkspaceView; label: string }[] = [
   { view: 'stream', label: 'Stream' },
@@ -144,7 +92,11 @@ export function App() {
         </Suspense>
       )}
 
-      {adminOpen && <AdminSettingsFallback onDone={() => setAdminOpen(false)} />}
+      {adminOpen && (
+        <Suspense fallback={null}>
+          <AdminSettings onDone={() => setAdminOpen(false)} />
+        </Suspense>
+      )}
 
       {shortcutHelpOpen && (
         <Suspense fallback={null}>
@@ -166,8 +118,8 @@ export function App() {
                 </p>
               ) : (
                 <p className="mb-4 text-xs text-fg-subtle">
-                  Start the local daemon (<code className="font-mono text-fg">weft start</code>)
-                  and reload. The UI connects to{' '}
+                  Start the local daemon (<code className="font-mono text-fg">weft start</code>) and
+                  reload. The UI connects to{' '}
                   <code className="font-mono text-fg">127.0.0.1:7421</code>.
                 </p>
               )}
@@ -239,10 +191,20 @@ export function App() {
             </div>
             <div className="flex min-h-0 min-w-0 flex-1">
               {activeView === 'stream' && <StreamWorkspace />}
-              {activeView === 'changes' && <PanelPlaceholder title="Changes" />}
-              {activeView === 'conflicts' && <PanelPlaceholder title="Conflicts" />}
-              {activeView === 'validation' && <PanelPlaceholder title="Validation" />}
-              {activeView === 'merge' && <PanelPlaceholder title="Merge & Health" />}
+              {activeView !== 'stream' && (
+                <Suspense
+                  fallback={
+                    <main className="flex min-w-0 flex-1 items-center justify-center bg-canvas text-xs text-fg-muted">
+                      Loading panel…
+                    </main>
+                  }
+                >
+                  {activeView === 'changes' && <ChangesView />}
+                  {activeView === 'conflicts' && <ConflictsView />}
+                  {activeView === 'validation' && <ValidationView />}
+                  {activeView === 'merge' && <MergeHealthView />}
+                </Suspense>
+              )}
             </div>
           </div>
           <Inspector />

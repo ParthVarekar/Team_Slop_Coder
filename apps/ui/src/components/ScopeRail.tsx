@@ -43,7 +43,12 @@ const WORKSPACE_VIEWS: {
     hint: 'Validation & TIA (G V)',
     Icon: ValidationIcon,
   },
-  { view: 'merge', label: 'Merge & Health view', hint: 'Merge queue & health (G Q)', Icon: MergeIcon },
+  {
+    view: 'merge',
+    label: 'Merge & Health view',
+    hint: 'Merge queue & health (G Q)',
+    Icon: MergeIcon,
+  },
 ];
 
 const STATUS_COLOR: Record<ConnectionStatus, string> = {

@@ -45,7 +45,10 @@ describe('ProvisioningService unit behavior (mocked pool)', () => {
       service.createTeam({ orgId: '', name: 'Team', slug: 'team' }),
     ).rejects.toMatchObject({ status: 400, code: 'validation' });
     await expect(
-      service.createProject({ teamId: 'team_1', name: 'Proj', slug: '../bad' }, { system: 'admin' }),
+      service.createProject(
+        { teamId: 'team_1', name: 'Proj', slug: '../bad' },
+        { system: 'admin' },
+      ),
     ).rejects.toMatchObject({ status: 400, code: 'validation' });
     await expect(
       service.createUser({ orgId: 'org_1', email: 'not-an-email' }),

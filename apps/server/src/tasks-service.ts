@@ -33,10 +33,7 @@ const claimsRecorded = metrics.counter(
   'weft_server_tasks_completion_claims_total',
   'Completion claims recorded',
 );
-const commentsAdded = metrics.counter(
-  'weft_server_tasks_comments_total',
-  'Task comments added',
-);
+const commentsAdded = metrics.counter('weft_server_tasks_comments_total', 'Task comments added');
 
 // ---------------------------------------------------------------------------
 // Snapshot helpers (the fold reducer + types live in @weft/protocol)

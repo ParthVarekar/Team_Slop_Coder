@@ -136,11 +136,7 @@ describe('bootstrap-admin provisioning, comments, event search, and static UI (r
     expect(listProjects.statusCode).toBe(200);
     expect(listProjects.json().projects).toHaveLength(1);
 
-    const auditRes = await call(
-      'GET',
-      `/v1/admin/audit?projectId=${project.id}`,
-      adminSecret,
-    );
+    const auditRes = await call('GET', `/v1/admin/audit?projectId=${project.id}`, adminSecret);
     expect(auditRes.statusCode).toBe(200);
     expect(
       (auditRes.json().records as { action: string }[]).some((r) => r.action === 'project.created'),
@@ -428,12 +424,12 @@ describe('bootstrap-admin provisioning, comments, event search, and static UI (r
           { tool_name: 'Read', output_excerpt: 'needle_alpha second' },
           { sessionId: sesB, repoId: repoA },
         ),
+        mkEvt('tool.post', { tool_name: 'Bash', output_excerpt: 'unrelated' }, { sessionId: sesB }),
         mkEvt(
           'tool.post',
-          { tool_name: 'Bash', output_excerpt: 'unrelated' },
-          { sessionId: sesB },
+          { tool_name: 'Bash', output_excerpt: 'needle_alpha' },
+          { projectId: otherProjectId },
         ),
-        mkEvt('tool.post', { tool_name: 'Bash', output_excerpt: 'needle_alpha' }, { projectId: otherProjectId }),
       ],
     });
     expect(ingestRes.statusCode).toBe(202);
@@ -492,11 +488,7 @@ describe('bootstrap-admin provisioning, comments, event search, and static UI (r
     expect(overLimit.statusCode).toBe(400);
 
     // Rejects cross-project search
-    const cross = await call(
-      'GET',
-      `/v1/events/search?projectId=${otherProjectId}`,
-      viewerToken,
-    );
+    const cross = await call('GET', `/v1/events/search?projectId=${otherProjectId}`, viewerToken);
     expect(cross.statusCode).toBe(403);
   });
 

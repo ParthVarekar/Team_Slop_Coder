@@ -187,7 +187,11 @@ export function AdminSettings({
         kinds: parseWebhookKindsInput(kindsInput),
         enabled: enabledInput,
       });
-      setOneTimeSecret({ webhookId: data.webhook.id, secret: data.signing_secret, reason: 'created' });
+      setOneTimeSecret({
+        webhookId: data.webhook.id,
+        secret: data.signing_secret,
+        reason: 'created',
+      });
       setCopiedSecret(false);
       setEndpointInput('');
       setKindsInput('');
@@ -214,7 +218,11 @@ export function AdminSettings({
     setWebhooksError(null);
     try {
       const data = await teamClient(connection).rotateWebhook(id);
-      setOneTimeSecret({ webhookId: data.webhook.id, secret: data.signing_secret, reason: 'rotated' });
+      setOneTimeSecret({
+        webhookId: data.webhook.id,
+        secret: data.signing_secret,
+        reason: 'rotated',
+      });
       setCopiedSecret(false);
       await loadWebhooks();
     } catch (err) {
@@ -326,7 +334,10 @@ export function AdminSettings({
                 </button>
               </div>
               {adaptersError && (
-                <div role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger">
+                <div
+                  role="alert"
+                  className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+                >
                   {adaptersError}
                   {mode === 'team' && ' (Adapter manifests are served by the local daemon.)'}
                 </div>
@@ -348,7 +359,9 @@ export function AdminSettings({
                         >
                           {m.fidelity} fidelity
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] ${enf.className}`}>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] ${enf.className}`}
+                        >
                           {enf.label}
                         </span>
                         <span className="ml-auto font-mono text-[10px] text-fg-subtle">
@@ -441,7 +454,10 @@ export function AdminSettings({
                   )}
 
                   {webhooksError && (
-                    <div role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger">
+                    <div
+                      role="alert"
+                      className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+                    >
                       {webhooksError}
                     </div>
                   )}
@@ -486,14 +502,19 @@ export function AdminSettings({
 
                   <div className="space-y-2">
                     {webhooksLoading && webhooks.length === 0 ? (
-                      <div className="py-4 text-center text-xs text-fg-subtle">Loading webhooks…</div>
+                      <div className="py-4 text-center text-xs text-fg-subtle">
+                        Loading webhooks…
+                      </div>
                     ) : webhooks.length === 0 ? (
                       <div className="rounded border border-line-muted bg-canvas p-4 text-center text-xs text-fg-subtle">
                         No webhooks configured for this project.
                       </div>
                     ) : (
                       webhooks.map((w) => (
-                        <div key={w.id} className="rounded border border-line bg-canvas p-3 text-xs">
+                        <div
+                          key={w.id}
+                          className="rounded border border-line bg-canvas p-3 text-xs"
+                        >
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-medium text-fg">{w.endpoint}</span>
                             <span className="rounded bg-canvas-inset px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
@@ -652,7 +673,9 @@ export function AdminSettings({
                                           attempts: {d.attempt_count}
                                         </span>
                                         {d.last_http_status !== null && (
-                                          <span className="text-fg-subtle">HTTP {d.last_http_status}</span>
+                                          <span className="text-fg-subtle">
+                                            HTTP {d.last_http_status}
+                                          </span>
                                         )}
                                         <span className="ml-auto text-[10px] text-fg-subtle">
                                           {formatClock(d.created_at)}

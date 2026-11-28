@@ -163,9 +163,7 @@ const PROVIDER_SPECS: Record<ProviderName, ProviderSpec> = {
         : join(ctx.projectDir, '.claude', 'settings.json'),
     mcpKind: 'mcpServers',
     mcpPath: (ctx) =>
-      ctx.scope === 'user'
-        ? join(ctx.homeDir, '.claude.json')
-        : join(ctx.projectDir, '.mcp.json'),
+      ctx.scope === 'user' ? join(ctx.homeDir, '.claude.json') : join(ctx.projectDir, '.mcp.json'),
   },
   codex: {
     kind: 'claude-style',
@@ -571,12 +569,9 @@ export function runInit(options: InitOptions = {}): InitResult {
   const doHooks = o.hooks ?? !o.mcp;
   const doMcp = o.uninstall ? (o.mcp ?? o.hooks === undefined) : (o.mcp ?? false);
 
-  const providers: readonly ProviderName[] =
-    o.provider === 'all' ? INIT_PROVIDERS : [o.provider];
+  const providers: readonly ProviderName[] = o.provider === 'all' ? INIT_PROVIDERS : [o.provider];
   const needsHookSecret =
-    doHooks &&
-    !o.uninstall &&
-    providers.some((p) => PROVIDER_SPECS[p].kind !== 'opencode-style');
+    doHooks && !o.uninstall && providers.some((p) => PROVIDER_SPECS[p].kind !== 'opencode-style');
 
   const warnings: string[] = [];
   const secret = resolveSecret(dataDir, o.scope, needsHookSecret, o.dryRun, warnings);

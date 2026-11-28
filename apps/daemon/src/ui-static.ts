@@ -29,6 +29,7 @@ const ASSET_EXTENSIONS = new Set([
   '.js',
   '.mjs',
   '.css',
+  '.json',
   '.map',
   '.svg',
   '.png',
@@ -41,6 +42,7 @@ const ASSET_EXTENSIONS = new Set([
   '.woff2',
   '.ttf',
   '.eot',
+  '.txt',
   '.wasm',
 ]);
 

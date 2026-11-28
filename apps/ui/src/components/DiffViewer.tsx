@@ -78,10 +78,20 @@ export function parseUnifiedDiff(raw: string): DiffHunk[] {
     if (!current) continue;
     if (row.startsWith('\\')) continue;
     if (row.startsWith('+')) {
-      current.lines.push({ kind: 'add', content: row.slice(1), old_line: null, new_line: newLine++ });
+      current.lines.push({
+        kind: 'add',
+        content: row.slice(1),
+        old_line: null,
+        new_line: newLine++,
+      });
       seenNew++;
     } else if (row.startsWith('-')) {
-      current.lines.push({ kind: 'del', content: row.slice(1), old_line: oldLine++, new_line: null });
+      current.lines.push({
+        kind: 'del',
+        content: row.slice(1),
+        old_line: oldLine++,
+        new_line: null,
+      });
       seenOld++;
     } else if (row.startsWith(' ')) {
       current.lines.push({
@@ -93,7 +103,12 @@ export function parseUnifiedDiff(raw: string): DiffHunk[] {
       seenOld++;
       seenNew++;
     } else if (row === '' && seenOld < current.old_lines && seenNew < current.new_lines) {
-      current.lines.push({ kind: 'context', content: '', old_line: oldLine++, new_line: newLine++ });
+      current.lines.push({
+        kind: 'context',
+        content: '',
+        old_line: oldLine++,
+        new_line: newLine++,
+      });
       seenOld++;
       seenNew++;
     } else {
@@ -252,7 +267,11 @@ interface PairedChangeBlock {
 function collectChangeBlocks(
   expanded: readonly FoldedDiffItem[],
   lineOnly: boolean,
-): Array<{ kind: 'fold'; id: string; count: number } | { kind: 'context'; item: LineItem } | { kind: 'block'; block: PairedChangeBlock }> {
+): Array<
+  | { kind: 'fold'; id: string; count: number }
+  | { kind: 'context'; item: LineItem }
+  | { kind: 'block'; block: PairedChangeBlock }
+> {
   const result: Array<
     | { kind: 'fold'; id: string; count: number }
     | { kind: 'context'; item: LineItem }
@@ -273,11 +292,19 @@ function collectChangeBlocks(
     }
     const dels: LineItem[] = [];
     const adds: LineItem[] = [];
-    while (i < expanded.length && expanded[i]!.kind === 'line' && (expanded[i] as LineItem).line.kind === 'del') {
+    while (
+      i < expanded.length &&
+      expanded[i]!.kind === 'line' &&
+      (expanded[i] as LineItem).line.kind === 'del'
+    ) {
       dels.push(expanded[i] as LineItem);
       i++;
     }
-    while (i < expanded.length && expanded[i]!.kind === 'line' && (expanded[i] as LineItem).line.kind === 'add') {
+    while (
+      i < expanded.length &&
+      expanded[i]!.kind === 'line' &&
+      (expanded[i] as LineItem).line.kind === 'add'
+    ) {
       adds.push(expanded[i] as LineItem);
       i++;
     }
@@ -362,30 +389,25 @@ export function buildSplitRows(
   return rows;
 }
 
-function renderLineContent(
-  line: DiffLine,
-  segments: WordSegment[] | null,
-) {
-  const body = segments ? (
-    segments.map((seg, idx) =>
-      seg.changed ? (
-        <span
-          key={idx}
-          className={
-            line.kind === 'add'
-              ? 'rounded-[2px] bg-[#165e2d] text-[#aff5b4]'
-              : 'rounded-[2px] bg-[#7f1d1d] text-[#ffdcd7]'
-          }
-        >
-          {seg.text}
-        </span>
-      ) : (
-        <span key={idx}>{seg.text}</span>
-      ),
-    )
-  ) : (
-    line.content
-  );
+function renderLineContent(line: DiffLine, segments: WordSegment[] | null) {
+  const body = segments
+    ? segments.map((seg, idx) =>
+        seg.changed ? (
+          <span
+            key={idx}
+            className={
+              line.kind === 'add'
+                ? 'rounded-[2px] bg-[#165e2d] text-[#aff5b4]'
+                : 'rounded-[2px] bg-[#7f1d1d] text-[#ffdcd7]'
+            }
+          >
+            {seg.text}
+          </span>
+        ) : (
+          <span key={idx}>{seg.text}</span>
+        ),
+      )
+    : line.content;
 
   if (line.kind === 'add') return <ins className="no-underline">{body}</ins>;
   if (line.kind === 'del') return <del className="no-underline">{body}</del>;
@@ -523,9 +545,7 @@ function SplitCell({
       >
         {lineNo ?? ''}
       </td>
-      <td className={`w-5 select-none text-center font-semibold ${prefixTone} ${bg}`}>
-        {prefix}
-      </td>
+      <td className={`w-5 select-none text-center font-semibold ${prefixTone} ${bg}`}>{prefix}</td>
       <td
         className={`w-1/2 whitespace-pre-wrap break-all px-2 text-fg ${bg} ${side === 'left' ? 'border-r border-line' : ''}`}
       >
@@ -650,7 +670,10 @@ export function DiffViewer({
   }
   if (error) {
     return (
-      <div role="alert" className="m-4 rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger">
+      <div
+        role="alert"
+        className="m-4 rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+      >
         {error}
       </div>
     );
@@ -687,7 +710,9 @@ export function DiffViewer({
             <button
               type="button"
               onClick={() =>
-                setExpandedIds(expandedIds.size >= allFoldIds.length ? new Set() : new Set(allFoldIds))
+                setExpandedIds(
+                  expandedIds.size >= allFoldIds.length ? new Set() : new Set(allFoldIds),
+                )
               }
               className="rounded border border-line px-2 py-0.5 text-[11px] text-fg-muted hover:text-fg"
             >

@@ -229,8 +229,7 @@ export function MergeHealthView() {
   );
 
   const displayedSuspects = useMemo(() => {
-    const raw =
-      mode === 'team' ? (selectedRegression?.suspected_changes ?? []) : localSuspects;
+    const raw = mode === 'team' ? (selectedRegression?.suspected_changes ?? []) : localSuspects;
     return sortSuspectsByScore(raw);
   }, [mode, selectedRegression, localSuspects]);
 
@@ -442,17 +441,26 @@ export function MergeHealthView() {
       </header>
 
       {error && (
-        <div role="alert" className="mx-4 mt-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
+        <div
+          role="alert"
+          className="mx-4 mt-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger"
+        >
           {error}
         </div>
       )}
       {queueNotice && (
-        <div role="status" className="mx-4 mt-3 rounded border border-accent/30 bg-accent/10 p-2 text-xs text-fg">
+        <div
+          role="status"
+          className="mx-4 mt-3 rounded border border-accent/30 bg-accent/10 p-2 text-xs text-fg"
+        >
           {queueNotice}
         </div>
       )}
       {revertStatus && (
-        <div role="status" className="mx-4 mt-3 rounded border border-success/40 bg-success/10 p-2 text-xs text-success">
+        <div
+          role="status"
+          className="mx-4 mt-3 rounded border border-success/40 bg-success/10 p-2 text-xs text-success"
+        >
           {revertStatus}
         </div>
       )}
@@ -565,7 +573,9 @@ export function MergeHealthView() {
                       <tr key={e.id} className="border-b border-line-muted">
                         <td className="py-2 pr-3 font-mono text-fg-subtle">{e.position}</td>
                         <td className="py-2 pr-3">
-                          <span className={`rounded border px-1.5 py-0.5 text-[10px] uppercase ${meta.className}`}>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10px] uppercase ${meta.className}`}
+                          >
                             {meta.label}
                           </span>
                         </td>
@@ -617,7 +627,9 @@ export function MergeHealthView() {
               </div>
             ) : (
               <span className="text-[11px] text-fg-subtle">
-                {mode === 'team' ? 'No healthy baseline recorded for this branch' : 'Local attribution sweep'}
+                {mode === 'team'
+                  ? 'No healthy baseline recorded for this branch'
+                  : 'Local attribution sweep'}
               </span>
             )}
           </div>
@@ -655,7 +667,8 @@ export function MergeHealthView() {
                               {reg.state}
                             </span>
                             <span className="truncate font-mono text-[11px] text-fg">
-                              {reg.failing_checks?.map((c) => c.check_id).join(', ') || reg.failure_fingerprint}
+                              {reg.failing_checks?.map((c) => c.check_id).join(', ') ||
+                                reg.failure_fingerprint}
                             </span>
                             <span className="ml-auto font-mono text-[10px] text-fg-subtle">
                               {formatClock(reg.first_seen)}
@@ -793,7 +806,10 @@ export function MergeHealthView() {
                             type="button"
                             disabled={busyAction === `confirm:${s.oid}`}
                             onClick={() =>
-                              void confirmServerSuspect(s.oid, rt?.confirmed ? rt.revertOid : undefined)
+                              void confirmServerSuspect(
+                                s.oid,
+                                rt?.confirmed ? rt.revertOid : undefined,
+                              )
                             }
                             className="rounded border border-accent/50 px-2.5 py-1 text-[11px] text-accent hover:bg-accent/10 disabled:opacity-40"
                           >
@@ -820,8 +836,10 @@ export function MergeHealthView() {
                     {confirmingThis && mode === 'local' && (
                       <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-danger/40 bg-danger/5 p-2.5">
                         <span className="text-[11px] text-fg-muted">
-                          Snapshots auto-WIP first and runs <code className="font-mono">git revert --no-edit</code> on{' '}
-                          <code className="font-mono text-fg">{shortId(s.oid)}</code> (aborts cleanly on conflict).
+                          Snapshots auto-WIP first and runs{' '}
+                          <code className="font-mono">git revert --no-edit</code> on{' '}
+                          <code className="font-mono text-fg">{shortId(s.oid)}</code> (aborts
+                          cleanly on conflict).
                         </span>
                         <button
                           type="button"

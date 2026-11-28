@@ -251,7 +251,8 @@ function TeamConflictsPanel() {
     [cards, stateFilter, severityFilter, kindFilter, search],
   );
   const selected = useMemo(
-    () => visible.find((c) => c.id === selectedId) ?? cards.find((c) => c.id === selectedId) ?? null,
+    () =>
+      visible.find((c) => c.id === selectedId) ?? cards.find((c) => c.id === selectedId) ?? null,
     [visible, cards, selectedId],
   );
 
@@ -336,7 +337,10 @@ function TeamConflictsPanel() {
       </header>
 
       {error && (
-        <div role="alert" className="m-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
+        <div
+          role="alert"
+          className="m-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger"
+        >
           {error}
         </div>
       )}
@@ -362,7 +366,9 @@ function TeamConflictsPanel() {
                       }`}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-medium uppercase ${sev.className}`}>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[9px] font-medium uppercase ${sev.className}`}
+                        >
                           {sev.label}
                         </span>
                         <span className="rounded bg-canvas-inset px-1.5 py-0.5 text-[9px] uppercase text-fg-muted">
@@ -377,7 +383,8 @@ function TeamConflictsPanel() {
                       </div>
                       <div className="flex items-center gap-2 text-[10px] text-fg-subtle">
                         <span className="truncate font-mono">
-                          {[c.branch_a, c.branch_b].filter(Boolean).join(' ↔ ') || `${c.task_ids.length} task(s)`}
+                          {[c.branch_a, c.branch_b].filter(Boolean).join(' ↔ ') ||
+                            `${c.task_ids.length} task(s)`}
                         </span>
                         <span className="ml-auto shrink-0">
                           {formatRelative(c.last_detected_at ?? c.created_at)}
@@ -394,7 +401,8 @@ function TeamConflictsPanel() {
         <section className="min-w-0 flex-1 overflow-y-auto p-4">
           {!selected ? (
             <div className="flex h-full items-center justify-center text-xs text-fg-subtle">
-              Select a conflict card to inspect its canonical key, affected paths, and evidence trail.
+              Select a conflict card to inspect its canonical key, affected paths, and evidence
+              trail.
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -418,7 +426,10 @@ function TeamConflictsPanel() {
                       </span>
                     )}
                   </div>
-                  <div className="mt-2 font-mono text-[11px] text-fg-muted" title={selected.canonical_key}>
+                  <div
+                    className="mt-2 font-mono text-[11px] text-fg-muted"
+                    title={selected.canonical_key}
+                  >
                     Key: {selected.canonical_key}
                   </div>
                 </div>
@@ -429,10 +440,15 @@ function TeamConflictsPanel() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded border border-line bg-canvas-subtle/40 p-3">
-                  <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Involved tasks</div>
+                  <div className="text-[10px] uppercase tracking-wide text-fg-subtle">
+                    Involved tasks
+                  </div>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {selected.task_ids.map((id) => (
-                      <span key={id} className="rounded bg-canvas-inset px-1.5 py-0.5 font-mono text-[11px] text-fg">
+                      <span
+                        key={id}
+                        className="rounded bg-canvas-inset px-1.5 py-0.5 font-mono text-[11px] text-fg"
+                      >
                         {id}
                       </span>
                     ))}
@@ -488,7 +504,10 @@ function TeamConflictsPanel() {
                   {selected.evidence.map((ev, idx) => {
                     const summary = summarizeConflictEvidence(ev);
                     return (
-                      <div key={idx} className="rounded border border-line-muted bg-canvas-inset p-2.5 text-xs">
+                      <div
+                        key={idx}
+                        className="rounded border border-line-muted bg-canvas-inset p-2.5 text-xs"
+                      >
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono font-medium text-fg">{summary.title}</span>
                           {summary.precision && (
@@ -517,7 +536,9 @@ function TeamConflictsPanel() {
                   <ul className="mt-2 space-y-1.5 text-[11px]">
                     {history.map((h) => (
                       <li key={h.id} className="flex items-center gap-2 text-fg-muted">
-                        <span className="font-mono text-[10px] text-fg-subtle">{formatClock(h.ts)}</span>
+                        <span className="font-mono text-[10px] text-fg-subtle">
+                          {formatClock(h.ts)}
+                        </span>
                         <span className="rounded bg-canvas-inset px-1.5 py-0.5 font-mono text-[10px] text-fg">
                           {h.type}
                         </span>
@@ -710,7 +731,9 @@ function LocalConflictsPanel() {
           {candidates.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {candidates.map((c) => {
-                const selected = pairs.some((p) => p.task_id === c.task_id && p.branch === c.branch);
+                const selected = pairs.some(
+                  (p) => p.task_id === c.task_id && p.branch === c.branch,
+                );
                 return (
                   <button
                     key={`${c.task_id}:${c.branch}`}
@@ -805,7 +828,10 @@ function LocalConflictsPanel() {
         </section>
 
         {error && (
-          <div role="alert" className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger">
+          <div
+            role="alert"
+            className="rounded border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
+          >
             {error}
           </div>
         )}
@@ -845,7 +871,8 @@ function LocalConflictsPanel() {
                         </span>
                       </td>
                       <td className="py-1.5 font-mono text-[11px] text-fg-muted">
-                        {g.error ?? (g.conflicted_paths.length > 0 ? g.conflicted_paths.join(', ') : '—')}
+                        {g.error ??
+                          (g.conflicted_paths.length > 0 ? g.conflicted_paths.join(', ') : '—')}
                       </td>
                     </tr>
                   ))}
@@ -866,7 +893,9 @@ function LocalConflictsPanel() {
                         {c.task_ids.join(', ')}
                       </span>
                     </div>
-                    <div className="mt-1 font-mono text-[11px] text-fg-muted">{c.paths.join(', ')}</div>
+                    <div className="mt-1 font-mono text-[11px] text-fg-muted">
+                      {c.paths.join(', ')}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -887,7 +916,9 @@ function LocalConflictsPanel() {
             </div>
 
             {overlapResult.overlaps.length === 0 && overlapResult.impacts.length === 0 ? (
-              <div className="text-xs text-fg-subtle">No symbol overlaps or signature impacts detected.</div>
+              <div className="text-xs text-fg-subtle">
+                No symbol overlaps or signature impacts detected.
+              </div>
             ) : (
               <div className="space-y-2">
                 {overlapResult.overlaps.map((ov) => (

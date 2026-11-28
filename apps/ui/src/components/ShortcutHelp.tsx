@@ -47,7 +47,10 @@ export function ShortcutHelp({ onDone }: { onDone: () => void }) {
                 </h3>
                 <dl className="flex flex-col gap-2">
                   {items.map((item) => (
-                    <div key={item.keys} className="flex items-center justify-between gap-2 text-xs">
+                    <div
+                      key={item.keys}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
                       <dt className="text-fg-muted">{item.description}</dt>
                       <dd className="shrink-0 rounded border border-line bg-canvas-inset px-1.5 py-0.5 font-mono text-[10px] text-fg">
                         {item.keys}

@@ -124,17 +124,31 @@ describe('registerStaticUi', () => {
     }
     registerStaticUi(app, uiDir);
 
-    const attacks = [
-      '/../outside/secret.txt',
-      '/assets/../../outside/secret.txt',
-      '/%2e%2e/outside/secret.txt',
+    // Encoded-slash, double-encoded, backslash traversal, and null-byte payloads
+    // reach the Fastify handler uncollapsed and must be rejected with 403.
+    const mustBlock = [
+      '/assets%2f..%2f..%2foutside%2fsecret.txt',
       '/%252e%252e/outside/secret.txt',
       '/..%5coutside%5csecret.txt',
       '/index.html%00.js',
     ];
-    for (const url of attacks) {
+    for (const url of mustBlock) {
       const res = await app.inject({ method: 'GET', url });
       expect(res.statusCode).toBe(403);
+      expect(res.body).not.toContain('TOP_SECRET');
+    }
+
+    // light-my-request resolves unescaped dot segments via WHATWG URL before the
+    // request reaches Fastify (e.g. /../outside/secret.txt -> /outside/secret.txt),
+    // which must return 404 (not HTML or secret file content); raw handlers still 403.
+    const normalizedTraversal = [
+      '/../outside/secret.txt',
+      '/assets/../../outside/secret.txt',
+      '/%2e%2e/outside/secret.txt',
+    ];
+    for (const url of normalizedTraversal) {
+      const res = await app.inject({ method: 'GET', url });
+      expect([403, 404]).toContain(res.statusCode);
       expect(res.body).not.toContain('TOP_SECRET');
     }
 

@@ -146,11 +146,7 @@ export function teamClient(connection: TeamConnection) {
   function buildQuery(extra: Record<string, unknown>): string {
     const sp = new URLSearchParams({ projectId: connection.projectId });
     for (const [k, v] of Object.entries(extra)) {
-      if (
-        (typeof v === 'string' && v !== '') ||
-        typeof v === 'number' ||
-        typeof v === 'boolean'
-      ) {
+      if ((typeof v === 'string' && v !== '') || typeof v === 'number' || typeof v === 'boolean') {
         sp.set(k, String(v));
       }
     }
@@ -348,17 +344,15 @@ export function teamClient(connection: TeamConnection) {
         `/v1/conflicts/${encodeURIComponent(id)}/history?${project}`,
       ),
     resolveConflict: (id: string, note?: string) =>
-      send<{ conflict: ConflictCard }>(
-        'POST',
-        `/v1/conflicts/${encodeURIComponent(id)}/resolve`,
-        { projectId: connection.projectId, ...(note ? { note } : {}) },
-      ),
+      send<{ conflict: ConflictCard }>('POST', `/v1/conflicts/${encodeURIComponent(id)}/resolve`, {
+        projectId: connection.projectId,
+        ...(note ? { note } : {}),
+      }),
     dismissConflict: (id: string, note?: string) =>
-      send<{ conflict: ConflictCard }>(
-        'POST',
-        `/v1/conflicts/${encodeURIComponent(id)}/dismiss`,
-        { projectId: connection.projectId, ...(note ? { note } : {}) },
-      ),
+      send<{ conflict: ConflictCard }>('POST', `/v1/conflicts/${encodeURIComponent(id)}/dismiss`, {
+        projectId: connection.projectId,
+        ...(note ? { note } : {}),
+      }),
 
     async validationRuns(opts?: {
       repoId?: string;

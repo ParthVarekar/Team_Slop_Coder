@@ -2,13 +2,7 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
-import {
-  headOid,
-  mergeBase,
-  redact,
-  revParse,
-  type AutoWipResult,
-} from '@weft/core';
+import { headOid, mergeBase, redact, revParse, type AutoWipResult } from '@weft/core';
 import type { RepoRecord, RepoRegistry } from './repos.js';
 import type { Watcher } from './watcher.js';
 import type { WorktreeManager, WorktreeRecord } from './worktrees.js';
@@ -124,7 +118,12 @@ interface GitExecError extends Error {
 
 function runGit(
   args: string[],
-  opts: { cwd: string; binary?: string | undefined; maxBuffer?: number; env?: Record<string, string> },
+  opts: {
+    cwd: string;
+    binary?: string | undefined;
+    maxBuffer?: number;
+    env?: Record<string, string>;
+  },
 ): Promise<{ stdout: Buffer; stderr: string }> {
   return new Promise((resolve, reject) => {
     execFile(
@@ -413,7 +412,12 @@ export async function listRepoChanges(
   repoId: string,
   opts: RepoChangesOptions = {},
 ): Promise<RepoChangesResult> {
-  const { repo, cwd, worktree } = resolveTargetCwd(registry, repoId, opts.worktreeId, opts.worktrees);
+  const { repo, cwd, worktree } = resolveTargetCwd(
+    registry,
+    repoId,
+    opts.worktreeId,
+    opts.worktrees,
+  );
   const binary = opts.binary;
 
   if (opts.branch) {
@@ -635,7 +639,9 @@ async function buildUntrackedDiff(
 
     if (stSize > MAX_DIFF_BYTES) {
       const excerptLen = Math.min(stSize, RAW_EXCERPT_BYTES);
-      const rawExcerpt = redact(probe.subarray(0, Math.min(bytesRead, excerptLen)).toString('utf8'));
+      const rawExcerpt = redact(
+        probe.subarray(0, Math.min(bytesRead, excerptLen)).toString('utf8'),
+      );
       return {
         repo_id: repoId,
         path,
@@ -944,11 +950,7 @@ export async function revertCommit(
         stderr,
       );
     if (isConflict) {
-      throw new ChangesError(
-        'conflict',
-        stderr || `revert of ${commitOid} conflicted`,
-        conflicted,
-      );
+      throw new ChangesError('conflict', stderr || `revert of ${commitOid} conflicted`, conflicted);
     }
     throw new ChangesError('invalid_ref', stderr || `git revert failed for ${commitOid}`);
   }

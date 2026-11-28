@@ -67,9 +67,11 @@ function del(n: number, text: string): DiffLine {
   return { kind: 'del', content: text, old_line: n, new_line: null };
 }
 
+const INITIAL_STORE_SNAPSHOT = { ...useStore.getInitialState() };
+
 beforeEach(() => {
-  useStore.setState({
-    mode: 'local',
+  const reset = {
+    mode: 'local' as const,
     connection: null,
     bootstrap: null,
     repos: [],
@@ -77,7 +79,9 @@ beforeEach(() => {
     events: [],
     sessions: [],
     notifications: [],
-  });
+  };
+  Object.assign(useStore.getInitialState(), INITIAL_STORE_SNAPSHOT, reset);
+  useStore.setState(reset);
 });
 
 describe('DiffViewer pure helpers & rendering', () => {
@@ -222,7 +226,7 @@ describe('DiffViewer pure helpers & rendering', () => {
     const splitHtml = renderToStaticMarkup(
       createElement(DiffViewer, { diff: sampleDiff, viewMode: 'split' }),
     );
-    expect(splitHtml).toContain('aria-pressed="true">Split</button>');
+    expect(splitHtml).toMatch(/<button[^>]*aria-pressed="true"[^>]*>Split<\/button>/);
 
     const tooLargeHtml = renderToStaticMarkup(
       createElement(DiffViewer, {
@@ -244,12 +248,39 @@ describe('DiffViewer pure helpers & rendering', () => {
 describe('ChangesView helpers & rendering', () => {
   it('builds a compacted directory tree, filters, and summarizes changes', () => {
     const changes: RepoChange[] = [
-      { path: 'apps/ui/src/App.tsx', change_kind: 'modified', added: 10, removed: 2, bytes: 300, binary: false },
-      { path: 'apps/ui/src/main.tsx', change_kind: 'added', added: 15, removed: 0, bytes: 200, binary: false },
-      { path: 'README.md', change_kind: 'untracked', added: 5, removed: 0, bytes: 100, binary: false },
+      {
+        path: 'apps/ui/src/App.tsx',
+        change_kind: 'modified',
+        added: 10,
+        removed: 2,
+        bytes: 300,
+        binary: false,
+      },
+      {
+        path: 'apps/ui/src/main.tsx',
+        change_kind: 'added',
+        added: 15,
+        removed: 0,
+        bytes: 200,
+        binary: false,
+      },
+      {
+        path: 'README.md',
+        change_kind: 'untracked',
+        added: 5,
+        removed: 0,
+        bytes: 100,
+        binary: false,
+      },
     ];
     const tree = buildFileTree(changes);
-    expect(tree[0]).toMatchObject({ kind: 'dir', name: 'apps/ui/src', added: 25, removed: 2, fileCount: 2 });
+    expect(tree[0]).toMatchObject({
+      kind: 'dir',
+      name: 'apps/ui/src',
+      added: 25,
+      removed: 2,
+      fileCount: 2,
+    });
     expect(tree[1]).toMatchObject({ kind: 'file', name: 'README.md' });
     expect(filterChanges(changes, 'app', 'modified')).toHaveLength(1);
     expect(summarizeChanges(changes)).toEqual({
@@ -279,7 +310,9 @@ describe('ConflictsView helpers & rendering', () => {
       branch_b: 'feat/b',
       paths: ['src/a.ts'],
       symbol_ids: [],
-      evidence: [{ kind: 'diff-overlap', branch_a: 'feat/a', branch_b: 'feat/b', paths: ['src/a.ts'] }],
+      evidence: [
+        { kind: 'diff-overlap', branch_a: 'feat/a', branch_b: 'feat/b', paths: ['src/a.ts'] },
+      ],
       detection_epoch: 1,
       severity: 'warning',
       state: 'open',
@@ -300,7 +333,9 @@ describe('ConflictsView helpers & rendering', () => {
       branch_b: 'feat/c',
       paths: ['src/b.ts'],
       symbol_ids: [],
-      evidence: [{ kind: 'merge-tree', branch: 'feat/c', base_ref: 'main', conflicted_paths: ['src/b.ts'] }],
+      evidence: [
+        { kind: 'merge-tree', branch: 'feat/c', base_ref: 'main', conflicted_paths: ['src/b.ts'] },
+      ],
       detection_epoch: 2,
       severity: 'blocking',
       state: 'open',
@@ -357,7 +392,10 @@ describe('ValidationView helpers & rendering', () => {
 
     expect(formatDurationMs(450)).toBe('450ms');
     expect(formatDurationMs(2300)).toBe('2.30s');
-    expect(parseChangedPathsInput('src/a.ts, src/b.ts\nsrc/a.ts')).toEqual(['src/a.ts', 'src/b.ts']);
+    expect(parseChangedPathsInput('src/a.ts, src/b.ts\nsrc/a.ts')).toEqual([
+      'src/a.ts',
+      'src/b.ts',
+    ]);
 
     const summary = summarizeValidationRun({
       checks: [
@@ -396,7 +434,10 @@ describe('ValidationView helpers & rendering', () => {
       null,
     );
     expect(matrix).toEqual([
-      { check: { check_id: 'typecheck', command: 'tsc', args: ['--noEmit'], selection: 'full' }, latest: null },
+      {
+        check: { check_id: 'typecheck', command: 'tsc', args: ['--noEmit'], selection: 'full' },
+        latest: null,
+      },
     ]);
 
     const html = renderToStaticMarkup(createElement(ValidationView));
@@ -509,7 +550,10 @@ describe('MergeHealthView & AdminSettings helpers & rendering', () => {
       }).label,
     ).toBe('Fail-open advisory');
     expect(fidelityBadgeClass('low')).toContain('text-danger');
-    expect(parseWebhookKindsInput('approval, conflict\napproval')).toEqual(['approval', 'conflict']);
+    expect(parseWebhookKindsInput('approval, conflict\napproval')).toEqual([
+      'approval',
+      'conflict',
+    ]);
     expect(validateWebhookEndpoint('ftp://bad')).toContain('http:// or https://');
     expect(validateWebhookEndpoint('https://hooks.example.com/weft')).toBeNull();
 
@@ -521,32 +565,39 @@ describe('MergeHealthView & AdminSettings helpers & rendering', () => {
   });
 
   it('renders team-mode views and admin tabs cleanly', () => {
-    useStore.setState({
-      mode: 'team',
+    const teamState = {
+      mode: 'team' as const,
       connection: {
         serverUrl: 'http://127.0.0.1:7420',
         token: 'weft_test',
         projectId: 'proj_test',
       },
-    });
-
-    expect(renderToStaticMarkup(createElement(ChangesView))).toContain(
-      'Working-tree changes require local mode',
-    );
-    expect(renderToStaticMarkup(createElement(ConflictsView))).toContain('Conflicts');
-    expect(renderToStaticMarkup(createElement(ValidationView))).toContain(
-      'Team server materializes daemon-produced validation evidence',
-    );
-    expect(renderToStaticMarkup(createElement(MergeHealthView))).toContain('Executor lease:');
-    expect(
-      renderToStaticMarkup(
-        createElement(AdminSettings, { onDone: () => {}, initialTab: 'webhooks' }),
-      ),
-    ).toContain('Create webhook');
-    expect(
-      renderToStaticMarkup(
-        createElement(AdminSettings, { onDone: () => {}, initialTab: 'overview' }),
-      ),
-    ).toContain('Open Retention &amp; Compaction');
+    };
+    // React 19 renderToStaticMarkup uses Zustand v5's getServerSnapshot (getInitialState),
+    // so update both initial state (for SSR) and live state, then restore after rendering.
+    Object.assign(useStore.getInitialState(), teamState);
+    useStore.setState(teamState);
+    try {
+      expect(renderToStaticMarkup(createElement(ChangesView))).toContain(
+        'Working-tree changes require local mode',
+      );
+      expect(renderToStaticMarkup(createElement(ConflictsView))).toContain('Conflicts');
+      expect(renderToStaticMarkup(createElement(ValidationView))).toContain(
+        'Team server materializes daemon-produced validation evidence',
+      );
+      expect(renderToStaticMarkup(createElement(MergeHealthView))).toContain('Executor lease:');
+      expect(
+        renderToStaticMarkup(
+          createElement(AdminSettings, { onDone: () => {}, initialTab: 'webhooks' }),
+        ),
+      ).toContain('Create webhook');
+      expect(
+        renderToStaticMarkup(
+          createElement(AdminSettings, { onDone: () => {}, initialTab: 'overview' }),
+        ),
+      ).toContain('Open Retention &amp; Compaction');
+    } finally {
+      Object.assign(useStore.getInitialState(), INITIAL_STORE_SNAPSHOT);
+    }
   });
 });

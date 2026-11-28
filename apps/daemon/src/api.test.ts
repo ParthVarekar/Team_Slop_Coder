@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -778,6 +778,72 @@ describe('local API', () => {
       await cfgApi.close();
       cfgDaemon.pipeline.stop();
       cfgDaemon.store.close();
+    }
+  });
+
+  it('serves static UI assets via uiDir and WEFT_UI_DIR without shadowing /v1/* or /healthz', async () => {
+    const uiDist = mkdtempSync(join(tmpdir(), 'weft-api-ui-'));
+    gitDirs.push(uiDist);
+    mkdirSync(join(uiDist, 'assets'), { recursive: true });
+    writeFileSync(join(uiDist, 'index.html'), '<!doctype html><html><body>Weft App</body></html>');
+    writeFileSync(join(uiDist, 'assets', 'index-Ab12Cd34.js'), 'export const ok = true;');
+
+    const explicitApi = createApiServer(daemon, { uiDir: uiDist });
+    try {
+      const rootRes = await explicitApi.app.inject({ method: 'GET', url: '/' });
+      expect(rootRes.statusCode).toBe(200);
+      expect(rootRes.headers['content-type']).toContain('text/html');
+      expect(rootRes.headers['cache-control']).toBe('no-cache');
+      expect(rootRes.body).toContain('Weft App');
+
+      const assetRes = await explicitApi.app.inject({
+        method: 'GET',
+        url: '/assets/index-Ab12Cd34.js',
+      });
+      expect(assetRes.statusCode).toBe(200);
+      expect(assetRes.headers['content-type']).toContain('javascript');
+      expect(assetRes.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+
+      const spaRes = await explicitApi.app.inject({ method: 'GET', url: '/tasks/task_123' });
+      expect(spaRes.statusCode).toBe(200);
+      expect(spaRes.headers['content-type']).toContain('text/html');
+      expect(spaRes.body).toContain('Weft App');
+
+      const healthRes = await explicitApi.app.inject({ method: 'GET', url: '/healthz' });
+      expect(healthRes.statusCode).toBe(200);
+      expect(healthRes.json()).toMatchObject({ ok: true, mode: 'solo' });
+
+      const bootstrapRes = await explicitApi.app.inject({ method: 'GET', url: '/v1/bootstrap' });
+      expect(bootstrapRes.statusCode).toBe(200);
+      expect(bootstrapRes.json().hook_secret).toBe(secret);
+
+      const unknownApiRes = await explicitApi.app.inject({
+        method: 'GET',
+        url: '/v1/does-not-exist',
+        headers: auth(),
+      });
+      expect(unknownApiRes.statusCode).toBe(404);
+      expect(unknownApiRes.json()).toEqual({ error: 'not_found' });
+    } finally {
+      await explicitApi.close();
+    }
+
+    const prevUiDir = process.env.WEFT_UI_DIR;
+    process.env.WEFT_UI_DIR = uiDist;
+    const envApi = createApiServer(daemon);
+    const disabledApi = createApiServer(daemon, { uiDir: null });
+    try {
+      const envRes = await envApi.app.inject({ method: 'GET', url: '/' });
+      expect(envRes.statusCode).toBe(200);
+      expect(envRes.body).toContain('Weft App');
+
+      const disabledRes = await disabledApi.app.inject({ method: 'GET', url: '/' });
+      expect(disabledRes.statusCode).toBe(404);
+    } finally {
+      if (prevUiDir === undefined) delete process.env.WEFT_UI_DIR;
+      else process.env.WEFT_UI_DIR = prevUiDir;
+      await envApi.close();
+      await disabledApi.close();
     }
   });
 });

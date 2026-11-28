@@ -150,7 +150,11 @@ export function registerStaticUi(app: FastifyInstance, uiDir: string): void {
     }
 
     const ext = extname(relPath).toLowerCase();
-    if (relPath === 'index.html' || relPath.startsWith('assets/') || STATIC_ASSET_EXTENSIONS.has(ext)) {
+    if (
+      relPath === 'index.html' ||
+      relPath.startsWith('assets/') ||
+      STATIC_ASSET_EXTENSIONS.has(ext)
+    ) {
       return reply.code(404).send({ error: 'not_found', message: 'asset not found' });
     }
 

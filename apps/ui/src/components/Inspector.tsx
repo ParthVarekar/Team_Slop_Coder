@@ -479,7 +479,9 @@ function TaskDetail({ task }: { task: Task }) {
         provisional: !confirmed,
       });
       await loadMeta();
-      setWorktreeMsg(confirmed ? 'Confirmed worktree provisioned.' : 'Provisional worktree created.');
+      setWorktreeMsg(
+        confirmed ? 'Confirmed worktree provisioned.' : 'Provisional worktree created.',
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -620,7 +622,9 @@ function TaskDetail({ task }: { task: Task }) {
     (t) => t.task_id !== task.task_id && !dependsOn.includes(t.task_id),
   );
   const isClaimed = task.state === 'claimed';
-  const canConfirmWorktree = ['claimed', 'in_progress', 'review', 'validation'].includes(task.state);
+  const canConfirmWorktree = ['claimed', 'in_progress', 'review', 'validation'].includes(
+    task.state,
+  );
 
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -804,7 +808,10 @@ function TaskDetail({ task }: { task: Task }) {
                       {w.quarantine ? 'quarantined' : w.state}
                     </span>
                   </div>
-                  <div className="mt-1 truncate font-mono text-[10px] text-fg-subtle" title={w.path}>
+                  <div
+                    className="mt-1 truncate font-mono text-[10px] text-fg-subtle"
+                    title={w.path}
+                  >
                     {w.path}
                   </div>
                   {(w.state === 'active' || w.state === 'quarantined') && (

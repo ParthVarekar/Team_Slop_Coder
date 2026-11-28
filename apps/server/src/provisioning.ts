@@ -548,7 +548,11 @@ export class ProvisioningService {
         project: projRes.project,
         user: userRes.user,
         membership: { userId: userRes.user.id, teamId: teamRes.team.id, role: parsed.role },
-        projectMember: { projectId: projRes.project.id, userId: userRes.user.id, role: parsed.role },
+        projectMember: {
+          projectId: projRes.project.id,
+          userId: userRes.user.id,
+          role: parsed.role,
+        },
         ...(deviceRes ? { device: deviceRes.device } : {}),
         created: {
           organization: orgRes.created,

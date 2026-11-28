@@ -203,7 +203,9 @@ export function ValidationView() {
         setSelectedRunId((prev) =>
           prev && mapped.some((r) => runIdOf(r) === prev)
             ? prev
-            : (mapped[0] ? runIdOf(mapped[0]) : null),
+            : mapped[0]
+              ? runIdOf(mapped[0])
+              : null,
         );
       } else {
         const [cfg, runsData] = await Promise.all([
@@ -221,7 +223,9 @@ export function ValidationView() {
         setSelectedRunId((prev) =>
           prev && mapped.some((r) => runIdOf(r) === prev)
             ? prev
-            : (mapped[0] ? runIdOf(mapped[0]) : null),
+            : mapped[0]
+              ? runIdOf(mapped[0])
+              : null,
         );
       }
     } catch (err) {
@@ -343,7 +347,10 @@ export function ValidationView() {
       </header>
 
       {error && (
-        <div role="alert" className="mx-4 mt-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger">
+        <div
+          role="alert"
+          className="mx-4 mt-3 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger"
+        >
           {error}
         </div>
       )}
@@ -388,11 +395,10 @@ export function ValidationView() {
                           <td className="py-1.5 font-mono text-[11px]">
                             {latest ? (
                               <span
-                                className={
-                                  latest.exit_code === 0 ? 'text-success' : 'text-danger'
-                                }
+                                className={latest.exit_code === 0 ? 'text-success' : 'text-danger'}
                               >
-                                exit {latest.exit_code ?? 'timeout'} ({formatDurationMs(latest.duration_ms)})
+                                exit {latest.exit_code ?? 'timeout'} (
+                                {formatDurationMs(latest.duration_ms)})
                               </span>
                             ) : (
                               <span className="text-fg-subtle">—</span>
@@ -472,7 +478,9 @@ export function ValidationView() {
                     />
                     <button
                       type="button"
-                      disabled={tiaBusy || !repoId || parseChangedPathsInput(tiaPathsText).length === 0}
+                      disabled={
+                        tiaBusy || !repoId || parseChangedPathsInput(tiaPathsText).length === 0
+                      }
                       onClick={() => void runTia()}
                       className="shrink-0 self-start rounded border border-line px-2.5 py-1 text-[11px] text-fg hover:border-accent disabled:opacity-40"
                     >
@@ -594,7 +602,9 @@ export function ValidationView() {
                             >
                               {run.state}
                             </span>
-                            <span className={`rounded border px-1.5 py-0.5 text-[9px] ${ind.className}`}>
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[9px] ${ind.className}`}
+                            >
                               {ind.label}
                             </span>
                             {run.cache_hit && (

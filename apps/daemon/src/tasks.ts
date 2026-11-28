@@ -410,9 +410,7 @@ export class LocalTaskStore {
       const payload = JSON.parse(row.payload) as Record<string, unknown>;
       const rawActor = payload.author ?? JSON.parse(row.actor);
       const parsedAuthor = ActorSchema.safeParse(rawActor);
-      const author: Actor = parsedAuthor.success
-        ? parsedAuthor.data
-        : this.options.actor;
+      const author: Actor = parsedAuthor.success ? parsedAuthor.data : this.options.actor;
       return {
         id: typeof payload.comment_id === 'string' ? payload.comment_id : row.event_id,
         task_id: row.task_id,

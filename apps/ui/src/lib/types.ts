@@ -344,12 +344,7 @@ export interface RevertCommitResult {
 }
 
 export type ConflictKind =
-  | 'textual'
-  | 'file_overlap'
-  | 'symbol_overlap'
-  | 'signature_impact'
-  | 'contract'
-  | 'schema';
+  'textual' | 'file_overlap' | 'symbol_overlap' | 'signature_impact' | 'contract' | 'schema';
 
 export type ConflictSeverity = 'info' | 'warning' | 'blocking';
 export type ConflictState = 'open' | 'resolved' | 'dismissed';

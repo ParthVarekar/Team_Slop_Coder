@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DAEMON_MIGRATIONS, migrate, openSqlite, type SqliteDatabase } from '@weft/core';
 import { makeId, parseEvent } from '@weft/protocol';
@@ -98,7 +98,10 @@ describe('listRepoChanges and getRepoDiff', () => {
     g(repoPath, ['add', 'staged.txt']);
     rmSync(join(repoPath, 'remove-me.txt'));
     mkdirSync(join(repoPath, 'src'), { recursive: true });
-    writeFileSync(join(repoPath, 'src', 'untracked.ts'), 'export const x = 1;\nexport const y = 2;\n');
+    writeFileSync(
+      join(repoPath, 'src', 'untracked.ts'),
+      'export const x = 1;\nexport const y = 2;\n',
+    );
     writeFileSync(join(repoPath, 'blob.bin'), Buffer.from([0x00, 0x01, 0x02, 0x03]));
 
     const result = await listRepoChanges(registry, repo.repo_id);

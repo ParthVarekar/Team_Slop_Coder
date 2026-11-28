@@ -21,11 +21,7 @@ import {
 } from './config.js';
 import { AuthService, type Role } from './auth.js';
 import { openCentralDatabase } from './db.js';
-import {
-  ProvisioningService,
-  type BootstrapInput,
-  type BootstrapResult,
-} from './provisioning.js';
+import { ProvisioningService, type BootstrapInput, type BootstrapResult } from './provisioning.js';
 import { createServer } from './server.js';
 
 export interface ParsedArgs {

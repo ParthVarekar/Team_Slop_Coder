@@ -8,7 +8,7 @@ import { EventRow } from './EventRow.js';
 
 interface StreamGroupRowProps {
   group: StreamGroup;
-  selectedEventId?: string | null;
+  selectedEventId?: string | null | undefined;
   onSelect: (id: string) => void;
 }
 

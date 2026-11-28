@@ -67,6 +67,7 @@ import { evaluateContractGates, type ContractGateConfig } from './contract-gates
 import { draftEvent } from './events.js';
 import { CoordinationRpcError } from './coordination-rpc.js';
 import { ChangesError, getRepoDiff, listRepoChanges, revertCommit } from './changes.js';
+import { registerStaticUi, resolveUiDistDir } from './ui-static.js';
 import { redact, RetentionError, validateRetentionPolicy } from '@weft/core';
 import type { StoredLocalEvent } from './store.js';
 
@@ -402,7 +403,7 @@ export interface ApiServer {
 export interface ApiServerOptions {
   /** Invoked after an authenticated POST /v1/shutdown is acknowledged. */
   onShutdown?: () => void;
-  /** Optional built UI directory; wired on merge with ui-static. */
+  /** Optional built UI directory; set `null` to disable static UI serving. */
   uiDir?: string | null | undefined;
 }
 
@@ -1595,8 +1596,10 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
     }
   });
 
-  // options.uiDir (and WEFT_UI_DIR / resolveUiDistDir) is wired to registerStaticUi on merge.
-  void options.uiDir;
+  if (options.uiDir !== null) {
+    const uiDir = resolveUiDistDir(options.uiDir ?? process.env.WEFT_UI_DIR);
+    if (uiDir) registerStaticUi(app, uiDir);
+  }
 
   return {
     app,

@@ -17,7 +17,7 @@ export function ActivityStream({
   onPausedChange,
 }: {
   groups: StreamGroup[];
-  selectedEventId?: string | null;
+  selectedEventId?: string | null | undefined;
   onSelect: (id: string) => void;
   paused: boolean;
   onPausedChange: (paused: boolean) => void;
@@ -42,9 +42,7 @@ export function ActivityStream({
   const jumpPrompt = useCallback(
     (dir: -1 | 1) => {
       if (promptIndices.length === 0) return;
-      const focusedIdx = focusedGroupId
-        ? groups.findIndex((g) => g.id === focusedGroupId)
-        : -1;
+      const focusedIdx = focusedGroupId ? groups.findIndex((g) => g.id === focusedGroupId) : -1;
       const anchor =
         focusedIdx !== -1
           ? focusedIdx

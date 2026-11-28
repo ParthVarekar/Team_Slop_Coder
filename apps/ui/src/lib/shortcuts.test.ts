@@ -37,7 +37,9 @@ describe('isTypingOrDialogTarget', () => {
     expect(isTypingOrDialogTarget({ tagName: 'INPUT' } as unknown as EventTarget)).toBe(true);
     expect(isTypingOrDialogTarget({ tagName: 'textarea' } as unknown as EventTarget)).toBe(true);
     expect(isTypingOrDialogTarget({ tagName: 'SELECT' } as unknown as EventTarget)).toBe(true);
-    expect(isTypingOrDialogTarget({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget)).toBe(true);
+    expect(
+      isTypingOrDialogTarget({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget),
+    ).toBe(true);
     expect(
       isTypingOrDialogTarget({
         tagName: 'BUTTON',
