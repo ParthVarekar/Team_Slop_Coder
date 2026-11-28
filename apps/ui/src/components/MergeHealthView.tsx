@@ -370,12 +370,6 @@ export function MergeHealthView() {
         commitOid: commitOid.trim(),
         ...(revertWorktreeId ? { worktreeId: revertWorktreeId } : {}),
       });
-      if (!data.ok) {
-        const conflicts = data.conflicted_paths?.length
-          ? ` (${data.conflicted_paths.join(', ')})`
-          : '';
-        throw new Error(`${data.message ?? 'Safe revert aborted on conflict'}${conflicts}`);
-      }
       setConfirmingRevertOid(null);
       setManualRevertOid('');
       setRevertStatus(

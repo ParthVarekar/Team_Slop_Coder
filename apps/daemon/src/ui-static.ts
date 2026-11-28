@@ -184,6 +184,10 @@ function serveStaticRequest(
   if (!decoded.ok) {
     return reply.code(403).send({ error: 'forbidden' });
   }
+  const normalizedPath = `/${decoded.decoded.replace(/^\/+/, '')}`;
+  if (isApiPath(normalizedPath)) {
+    return reply.code(404).send({ error: 'not_found' });
+  }
 
   const relPath = decoded.decoded.replace(/^\/+/, '');
   const candidate = resolve(realRoot, relPath);

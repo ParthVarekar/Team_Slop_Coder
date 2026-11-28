@@ -245,7 +245,10 @@ async function main() {
   await adminDialog.waitFor();
   await adminDialog.getByText('claude-code', { exact: true }).waitFor();
   await adminDialog.getByText('Hard-block enforced', { exact: true }).waitFor();
-  await adminDialog.getByRole('button', { name: /emitted event types/ }).first().click();
+  await adminDialog
+    .getByRole('button', { name: /emitted event types/ })
+    .first()
+    .click();
   await adminDialog.getByRole('button', { name: 'Close administration settings' }).click();
   await adminDialog.waitFor({ state: 'hidden' });
   console.log('✓ Admin Adapters modal');
@@ -275,7 +278,10 @@ async function main() {
   const unifiedBtn = page.getByRole('button', { name: 'Unified', exact: true });
   await unifiedBtn.waitFor();
   assert.equal(await unifiedBtn.getAttribute('aria-pressed'), 'true');
-  await page.getByText(/welcome/).first().waitFor();
+  await page
+    .getByText(/welcome/)
+    .first()
+    .waitFor();
 
   const splitBtn = page.getByRole('button', { name: 'Split', exact: true });
   await splitBtn.click();

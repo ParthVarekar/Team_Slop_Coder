@@ -411,7 +411,7 @@ describe('bootstrap-admin provisioning, comments, event search, and static UI (r
       events: [
         mkEvt(
           'tool.post',
-          { tool_name: 'Bash', output_excerpt: '100% pass needle_alpha' },
+          { tool_name: 'Bash', success: true, output_excerpt: '100% pass needle_alpha' },
           { sessionId: sesA, taskId: taskA, repoId: repoA },
         ),
         mkEvt(
@@ -421,18 +421,25 @@ describe('bootstrap-admin provisioning, comments, event search, and static UI (r
         ),
         mkEvt(
           'tool.post',
-          { tool_name: 'Read', output_excerpt: 'needle_alpha second' },
+          { tool_name: 'Read', success: true, output_excerpt: 'needle_alpha second' },
           { sessionId: sesB, repoId: repoA },
         ),
-        mkEvt('tool.post', { tool_name: 'Bash', output_excerpt: 'unrelated' }, { sessionId: sesB }),
         mkEvt(
           'tool.post',
-          { tool_name: 'Bash', output_excerpt: 'needle_alpha' },
+          { tool_name: 'Bash', success: true, output_excerpt: 'unrelated' },
+          { sessionId: sesB },
+        ),
+        mkEvt(
+          'tool.post',
+          { tool_name: 'Bash', success: true, output_excerpt: 'needle_alpha' },
           { projectId: otherProjectId },
         ),
       ],
     });
     expect(ingestRes.statusCode).toBe(202);
+    const ingestBody = ingestRes.json() as { accepted: unknown[]; rejected: unknown[] };
+    expect(ingestBody.rejected).toEqual([]);
+    expect(ingestBody.accepted).toHaveLength(5);
 
     // Search q matches type or payload text, scoped strictly to projectId
     const qRes = await call('GET', '/v1/events/search?q=NEEDLE_ALPHA&limit=2', viewerToken);

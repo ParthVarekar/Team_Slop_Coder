@@ -278,14 +278,15 @@ async function initCommand(flags: Record<string, string>): Promise<void> {
   }
   try {
     const config = resolveConfig(flags);
+    const scope = (flags.scope as InitScope | undefined) ?? 'user';
     const result = runInit({
       ...(flags.provider ? { provider: flags.provider as InitProvider } : {}),
-      ...(flags.scope ? { scope: flags.scope as InitScope } : {}),
+      ...(flags.scope ? { scope } : {}),
       ...(flags.mcp === 'true' ? { mcp: true } : {}),
       ...(flags.hooks === 'true' ? { hooks: true } : {}),
       ...(flags['dry-run'] === 'true' ? { dryRun: true } : {}),
       ...(flags.uninstall === 'true' ? { uninstall: true } : {}),
-      dataDir: config.dataDir,
+      ...(flags['data-dir'] || scope !== 'project' ? { dataDir: config.dataDir } : {}),
       host: config.hooks.host,
       port: config.hooks.port,
     });

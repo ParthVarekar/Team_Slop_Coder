@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { headOid, mergeBase, redact, revParse, type AutoWipResult } from '@weft/core';
 import type { RepoRecord, RepoRegistry } from './repos.js';
 import type { Watcher } from './watcher.js';
@@ -347,6 +347,32 @@ async function treeBlobSizes(
   return sizes;
 }
 
+function resolveRealRoot(cwd: string): string {
+  try {
+    return realpathSync(cwd);
+  } catch {
+    return cwd;
+  }
+}
+
+function isWithinRoot(realRoot: string, realTarget: string): boolean {
+  const rel = relative(realRoot, realTarget);
+  return (
+    rel === '' ||
+    (rel !== '..' && !rel.startsWith(`..${sep}`) && !rel.startsWith('../') && !isAbsolute(rel))
+  );
+}
+
+function resolveContainedPath(realRoot: string, absPath: string): string | null {
+  let realTarget: string;
+  try {
+    realTarget = realpathSync(absPath);
+  } catch {
+    return null;
+  }
+  return isWithinRoot(realRoot, realTarget) ? realTarget : null;
+}
+
 async function fileSizeOnDisk(absPath: string): Promise<number> {
   try {
     const st = await stat(absPath);
@@ -356,14 +382,20 @@ async function fileSizeOnDisk(absPath: string): Promise<number> {
   }
 }
 
-async function probeUntrackedFile(absPath: string): Promise<{
+async function probeUntrackedFile(
+  realRoot: string,
+  absPath: string,
+): Promise<{
   bytes: number;
   binary: boolean;
   lines: number;
-}> {
+} | null> {
+  const realTarget = resolveContainedPath(realRoot, absPath);
+  if (!realTarget) return null;
+
   let stSize = 0;
   try {
-    const st = await stat(absPath);
+    const st = await stat(realTarget);
     if (!st.isFile()) return { bytes: 0, binary: false, lines: 0 };
     stSize = st.size;
   } catch {
@@ -371,7 +403,7 @@ async function probeUntrackedFile(absPath: string): Promise<{
   }
   if (stSize === 0) return { bytes: 0, binary: false, lines: 0 };
 
-  const handle = await open(absPath, 'r');
+  const handle = await open(realTarget, 'r');
   try {
     const probeLen = Math.min(stSize, BINARY_PROBE_BYTES);
     const probe = Buffer.allocUnsafe(probeLen);
@@ -504,13 +536,15 @@ export async function listRepoChanges(
     });
   }
 
+  const realRoot = resolveRealRoot(cwd);
   const untrackedPaths = untrackedOut.stdout
     .toString('utf8')
     .split('\0')
     .filter((p) => p.length > 0);
   for (const filePath of untrackedPaths) {
     if (seen.has(filePath)) continue;
-    const probed = await probeUntrackedFile(join(cwd, filePath));
+    const probed = await probeUntrackedFile(realRoot, join(cwd, filePath));
+    if (!probed) continue;
     changes.push({
       path: filePath,
       change_kind: 'untracked',
@@ -603,12 +637,23 @@ export function parseUnifiedDiffHunks(diffText: string): DiffHunk[] {
 async function buildUntrackedDiff(
   repoId: string,
   path: string,
+  realRoot: string,
   absPath: string,
   baseRef: string,
 ): Promise<RepoDiffResult> {
+  let realTarget: string;
+  try {
+    realTarget = realpathSync(absPath);
+  } catch {
+    throw new ChangesError('not_found', `file not found: ${path}`);
+  }
+  if (!isWithinRoot(realRoot, realTarget)) {
+    throw new ChangesError('validation', `symlink target escapes repository root: ${path}`);
+  }
+
   let stSize = 0;
   try {
-    const st = await stat(absPath);
+    const st = await stat(realTarget);
     if (!st.isFile()) {
       throw new ChangesError('not_found', `file not found: ${path}`);
     }
@@ -618,7 +663,7 @@ async function buildUntrackedDiff(
     throw new ChangesError('not_found', `file not found: ${path}`);
   }
 
-  const handle = await open(absPath, 'r');
+  const handle = await open(realTarget, 'r');
   try {
     const probeLen = Math.min(stSize, BINARY_PROBE_BYTES);
     const probe = Buffer.allocUnsafe(probeLen);
@@ -769,7 +814,7 @@ export async function getRepoDiff(
     const head = await headOid(cwd, binary);
     displayBase = head ? 'HEAD' : 'UNBORN';
     if (untrackedCheck.stdout.toString('utf8').split('\0').includes(path)) {
-      return buildUntrackedDiff(repoId, path, join(cwd, path), displayBase);
+      return buildUntrackedDiff(repoId, path, resolveRealRoot(cwd), join(cwd, path), displayBase);
     }
     const diffBase = head ? 'HEAD' : EMPTY_TREE_OID;
     diffArgs = ['diff', '--no-color', '--no-ext-diff', '-M', diffBase, '--', path];

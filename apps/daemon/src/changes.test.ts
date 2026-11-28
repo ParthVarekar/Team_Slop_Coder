@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -280,6 +280,42 @@ describe('listRepoChanges and getRepoDiff', () => {
     ).rejects.toMatchObject({ code: 'invalid_ref' });
     await expect(listRepoChanges(registry, 'repo_missing')).rejects.toMatchObject({
       code: 'not_found',
+    });
+  });
+
+  it('skips or rejects untracked symlinks resolving outside the repository root', async () => {
+    const { registry } = harness();
+    const repoPath = initRepo();
+    const outsideDir = mkdtempSync(join(tmpdir(), 'weft-changes-outside-'));
+    dirs.push(outsideDir);
+    const secretPath = join(outsideDir, 'secret.txt');
+    writeFileSync(secretPath, 'TOP_SECRET=sk-ant-api03-leak\n');
+
+    let linkName = 'escape.txt';
+    try {
+      symlinkSync(secretPath, join(repoPath, linkName));
+    } catch {
+      linkName = 'escape-dir';
+      symlinkSync(outsideDir, join(repoPath, linkName), 'junction');
+    }
+
+    let hasInternalLink = false;
+    try {
+      symlinkSync(join(repoPath, 'base.txt'), join(repoPath, 'inside-link.txt'));
+      hasInternalLink = true;
+    } catch {
+      /* file symlinks may require developer mode on Windows */
+    }
+
+    const repo = await registry.register(repoPath);
+    const listed = await listRepoChanges(registry, repo.repo_id);
+    expect(listed.changes.find((c) => c.path === linkName)).toBeUndefined();
+    if (hasInternalLink) {
+      expect(listed.changes.find((c) => c.path === 'inside-link.txt')).toBeDefined();
+    }
+
+    await expect(getRepoDiff(registry, repo.repo_id, { path: linkName })).rejects.toMatchObject({
+      code: 'validation',
     });
   });
 });

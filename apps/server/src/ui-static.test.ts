@@ -81,6 +81,57 @@ describe('server static UI config and resolution', () => {
     expect(cfg.databaseUrl).toBe('postgres://localhost/weft');
   });
 
+  it('handles BOOLEAN_FLAGS and --flag=value syntax in parseArgs without swallowing positionals', () => {
+    const parsed = parseArgs([
+      'bootstrap',
+      '--with-device',
+      'pos-after-device',
+      '--help',
+      'pos-after-help',
+      '--ui-dir=./apps/ui/dist',
+      '--port=8080',
+    ]);
+    expect(parsed.command).toBe('bootstrap');
+    expect(parsed.flags['with-device']).toBe('true');
+    expect(parsed.flags.help).toBe('true');
+    expect(parsed.flags['ui-dir']).toBe('./apps/ui/dist');
+    expect(parsed.flags.port).toBe('8080');
+    expect(parsed.positionals).toEqual(['pos-after-device', 'pos-after-help']);
+  });
+
+  it('parses bare, space-separated, and equals forms of --issue-token', () => {
+    const bareEnd = parseArgs(['bootstrap', '--database-url', 'postgres://db', '--issue-token']);
+    expect(bareEnd.flags['issue-token']).toBe('true');
+    expect(bareEnd.positionals).toEqual([]);
+
+    const bareBeforeFlag = parseArgs(['bootstrap', '--issue-token', '--with-device']);
+    expect(bareBeforeFlag.flags['issue-token']).toBe('true');
+    expect(bareBeforeFlag.flags['with-device']).toBe('true');
+    expect(bareBeforeFlag.positionals).toEqual([]);
+
+    const bareBeforeShortFlag = parseArgs(['bootstrap', '--issue-token', '-h']);
+    expect(bareBeforeShortFlag.flags['issue-token']).toBe('true');
+    expect(bareBeforeShortFlag.positionals).toEqual(['-h']);
+
+    const spaced = parseArgs([
+      'bootstrap',
+      '--with-device',
+      '--issue-token',
+      'my-dev',
+      '--expires-in-days',
+      '90',
+    ]);
+    expect(spaced.flags['with-device']).toBe('true');
+    expect(spaced.flags['issue-token']).toBe('my-dev');
+    expect(spaced.flags['expires-in-days']).toBe('90');
+    expect(spaced.positionals).toEqual([]);
+
+    const equals = parseArgs(['bootstrap', '--issue-token=my-dev', '--database-url=postgres://db']);
+    expect(equals.flags['issue-token']).toBe('my-dev');
+    expect(equals.flags['database-url']).toBe('postgres://db');
+    expect(equals.positionals).toEqual([]);
+  });
+
   it('validates UI directory existence and index.html presence', () => {
     const { uiDir, outsideDir } = makeUiDist();
     expect(resolveUiDir(uiDir)).toBeTruthy();

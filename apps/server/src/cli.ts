@@ -30,6 +30,8 @@ export interface ParsedArgs {
   flags: Record<string, string>;
 }
 
+const BOOLEAN_FLAGS = new Set(['help', 'with-device']);
+
 export function parseArgs(argv: string[]): ParsedArgs {
   const [command = 'help', ...rest] = argv;
   const flags: Record<string, string> = {};
@@ -40,9 +42,18 @@ export function parseArgs(argv: string[]): ParsedArgs {
       positionals.push(arg);
       continue;
     }
+    const eqIndex = arg.indexOf('=');
+    if (eqIndex > 2) {
+      flags[arg.slice(2, eqIndex)] = arg.slice(eqIndex + 1);
+      continue;
+    }
     const key = arg.slice(2);
+    if (BOOLEAN_FLAGS.has(key)) {
+      flags[key] = 'true';
+      continue;
+    }
     const next = rest[i + 1];
-    if (next !== undefined && !next.startsWith('--')) {
+    if (next !== undefined && !next.startsWith('-')) {
       flags[key] = next;
       i++;
     } else {
@@ -288,6 +299,10 @@ export async function bootstrapCommand(flags: Record<string, string>): Promise<B
 
 async function main(): Promise<void> {
   const { command, flags } = parseArgs(process.argv.slice(2));
+  if (flags.help === 'true') {
+    console.log(HELP);
+    return;
+  }
   try {
     switch (command) {
       case 'start':

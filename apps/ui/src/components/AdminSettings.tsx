@@ -164,14 +164,6 @@ export function AdminSettings({
     else if (tab === 'webhooks') void loadWebhooks();
   }, [tab, loadAdapters, loadWebhooks]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onDone();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onDone]);
-
   const createWebhook = async (e: FormEvent) => {
     e.preventDefault();
     if (!connection) return;

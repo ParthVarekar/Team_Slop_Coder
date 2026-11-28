@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { StreamGroup } from '../lib/group.js';
 import { categoryColor, categoryLabel, formatClock } from '../lib/format.js';
 import { actorLabel } from '../lib/types.js';
@@ -38,10 +38,13 @@ function StreamGroupRowInner({ group, selectedEventId, onSelect }: StreamGroupRo
   const first = group.events[0];
   const color = categoryColor(group.category);
 
-  const selectAndFocus = (id: string) => {
-    setFocusedGroupId(group.id);
-    onSelect(id);
-  };
+  const selectAndFocus = useCallback(
+    (id: string) => {
+      setFocusedGroupId(group.id);
+      onSelect(id);
+    },
+    [setFocusedGroupId, group.id, onSelect],
+  );
 
   if (single && first) {
     return (

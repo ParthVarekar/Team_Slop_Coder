@@ -255,6 +255,13 @@ function resolveSecret(
   if (!needSecret) {
     return { tokenExpr: '', allowEnvVar: false, containsRawSecret: false };
   }
+  if (scope === 'project') {
+    warnings.push(
+      'Project-scoped hooks reference $WEFT_HOOK_SECRET instead of writing a machine-local daemon secret into repository files. Export WEFT_HOOK_SECRET before starting your agent, or use --scope user.',
+    );
+    return { tokenExpr: '$WEFT_HOOK_SECRET', allowEnvVar: true, containsRawSecret: false };
+  }
+
   const identityPath = join(dataDir, 'identity.json');
   let hookSecret: string | null = null;
   if (existsSync(identityPath)) {
@@ -274,13 +281,6 @@ function resolveSecret(
     warnings.push(
       `Daemon identity not found at ${identityPath}; using placeholder secret in dry-run preview.`,
     );
-  }
-
-  if (scope === 'project') {
-    warnings.push(
-      `Project-scoped hooks reference $WEFT_HOOK_SECRET instead of writing the secret from ${identityPath} into repository files. Export WEFT_HOOK_SECRET before starting your agent, or use --scope user.`,
-    );
-    return { tokenExpr: '$WEFT_HOOK_SECRET', allowEnvVar: true, containsRawSecret: false };
   }
 
   return {
@@ -542,8 +542,17 @@ function planProvider(
   return changes;
 }
 
-function buildMcpArgs(dataDir: string, host: string, port: number): string[] {
-  const args = ['mcp', '--data-dir', dataDir];
+function buildMcpArgs(
+  scope: InitScope,
+  explicitDataDir: boolean,
+  dataDir: string,
+  host: string,
+  port: number,
+): string[] {
+  const args = ['mcp'];
+  if (scope === 'user' || explicitDataDir) {
+    args.push('--data-dir', dataDir);
+  }
   if (host !== '127.0.0.1') args.push('--host', host);
   if (port !== 7421) args.push('--port', String(port));
   return args;
@@ -556,6 +565,7 @@ function buildMcpArgs(dataDir: string, host: string, port: number): string[] {
  * and MCP servers. Never embeds raw hook secrets into `--scope project` files.
  */
 export function runInit(options: InitOptions = {}): InitResult {
+  const explicitDataDir = options.dataDir !== undefined;
   const parsed = InitOptionsSchema.safeParse(options);
   if (!parsed.success) {
     throw new InitError('invalid_options', parsed.error.issues.map((i) => i.message).join('; '));
@@ -590,7 +600,7 @@ export function runInit(options: InitOptions = {}): InitResult {
     hookTokenExpr: secret.tokenExpr,
     allowEnvVar: secret.allowEnvVar,
     containsRawSecret: secret.containsRawSecret,
-    mcpArgs: buildMcpArgs(dataDir, o.host, o.port),
+    mcpArgs: buildMcpArgs(o.scope, explicitDataDir, dataDir, o.host, o.port),
   };
 
   const changes = providers.flatMap((provider) => planProvider(provider, ctx, warnings));

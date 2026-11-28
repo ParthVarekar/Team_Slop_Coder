@@ -114,6 +114,14 @@ describe('registerStaticUi', () => {
     const unknownApi = await app.inject({ method: 'GET', url: '/v1/nonexistent' });
     expect(unknownApi.statusCode).toBe(404);
     expect(unknownApi.json()).toEqual({ error: 'not_found' });
+
+    const encodedApi = await app.inject({ method: 'GET', url: '/%761/missing' });
+    expect(encodedApi.statusCode).toBe(404);
+    expect(encodedApi.json()).toEqual({ error: 'not_found' });
+
+    const encodedHealth = await app.inject({ method: 'GET', url: '/%68ealthz/missing' });
+    expect(encodedHealth.statusCode).toBe(404);
+    expect(encodedHealth.json()).toEqual({ error: 'not_found' });
   });
 
   it('blocks path traversal, encoded traversal, null bytes, and symlink escapes', async () => {

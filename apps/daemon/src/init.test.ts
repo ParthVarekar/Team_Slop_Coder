@@ -215,6 +215,33 @@ describe('runInit', () => {
     });
   });
 
+  it('allows --scope project hooks without identity.json and omits --data-dir from project MCP args unless explicitly supplied', () => {
+    const res = runInit({
+      provider: 'all',
+      hooks: true,
+      mcp: true,
+      scope: 'project',
+      homeDir,
+      projectDir,
+    });
+    expect(res.warnings.some((w) => w.includes('WEFT_HOOK_SECRET'))).toBe(true);
+    expect(res.changes.some((c) => c.kind === 'hooks' && c.action === 'create')).toBe(true);
+
+    const claudeMcp = JSON.parse(readFileSync(join(projectDir, '.mcp.json'), 'utf8')) as {
+      mcpServers: { weft: { command: string; args: string[] } };
+    };
+    expect(claudeMcp.mcpServers.weft).toEqual({ command: 'weft', args: ['mcp'] });
+
+    const codexToml = readFileSync(join(projectDir, '.codex', 'config.toml'), 'utf8');
+    expect(codexToml).toContain('args = ["mcp"]');
+    expect(codexToml).not.toContain('--data-dir');
+
+    const opencodeJson = JSON.parse(readFileSync(join(projectDir, 'opencode.json'), 'utf8')) as {
+      mcp: { weft: { command: string[] } };
+    };
+    expect(opencodeJson.mcp.weft.command).toEqual(['weft', 'mcp']);
+  });
+
   it('uses Cursor camelCase hook names matching adapters/cursor and preserves existing entries', () => {
     writeIdentity();
     const cursorPath = join(homeDir, '.cursor', 'hooks.json');

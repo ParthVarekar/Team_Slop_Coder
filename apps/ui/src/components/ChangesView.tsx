@@ -286,16 +286,21 @@ export function ChangesView() {
   const [viewMode, setViewMode] = useState<DiffViewMode>('unified');
 
   useEffect(() => {
+    let nextId = '';
     if (repos.length === 0) {
-      setSelectedRepoId('');
-      return;
+      nextId = '';
+    } else if (filterRepoId && repos.some((r) => r.repo_id === filterRepoId)) {
+      nextId = filterRepoId;
+    } else if (selectedRepoId && repos.some((r) => r.repo_id === selectedRepoId)) {
+      nextId = selectedRepoId;
+    } else {
+      nextId = repos[0]!.repo_id;
     }
-    if (filterRepoId && repos.some((r) => r.repo_id === filterRepoId)) {
-      setSelectedRepoId(filterRepoId);
-      return;
-    }
-    if (!selectedRepoId || !repos.some((r) => r.repo_id === selectedRepoId)) {
-      setSelectedRepoId(repos[0]!.repo_id);
+    if (nextId !== selectedRepoId) {
+      setSelectedRepoId(nextId);
+      setWorktreeId('');
+      setBranch('');
+      setSelectedPath(null);
     }
   }, [repos, filterRepoId, selectedRepoId]);
 
@@ -423,6 +428,7 @@ export function ChangesView() {
           onChange={(e) => {
             setSelectedRepoId(e.target.value);
             setWorktreeId('');
+            setBranch('');
             setSelectedPath(null);
           }}
           className="rounded border border-line bg-canvas-inset px-2 py-1 text-xs text-fg outline-none focus:border-accent"
@@ -508,20 +514,22 @@ export function ChangesView() {
                 />
               </div>
               <div className="flex flex-wrap gap-1">
-                {(['all', 'modified', 'added', 'deleted', 'untracked'] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setKindFilter(k)}
-                    className={`rounded px-1.5 py-0.5 text-[10px] capitalize transition-colors ${
-                      kindFilter === k
-                        ? 'bg-accent/15 text-accent'
-                        : 'text-fg-subtle hover:bg-canvas-subtle hover:text-fg'
-                    }`}
-                  >
-                    {k}
-                  </button>
-                ))}
+                {(['all', 'modified', 'added', 'deleted', 'renamed', 'untracked'] as const).map(
+                  (k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setKindFilter(k)}
+                      className={`rounded px-1.5 py-0.5 text-[10px] capitalize transition-colors ${
+                        kindFilter === k
+                          ? 'bg-accent/15 text-accent'
+                          : 'text-fg-subtle hover:bg-canvas-subtle hover:text-fg'
+                      }`}
+                    >
+                      {k}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 

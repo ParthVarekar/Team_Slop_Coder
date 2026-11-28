@@ -294,10 +294,14 @@ async function main() {
 
   // 5. Inbox triage round-trips through the server: inbox → done.
   await page.getByRole('button', { name: 'Inbox', exact: true }).click();
-  await page.getByText('Review the merge queue').waitFor();
-  await page.getByRole('button', { name: /Review the merge queue/ }).click();
+  const inboxPane = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Inbox', exact: true }) });
+  const inboxCard = inboxPane.getByRole('button', { name: /Review the merge queue/ });
+  await inboxCard.waitFor();
+  await inboxCard.click();
   await page.locator('aside').getByRole('button', { name: 'Mark done', exact: true }).click();
-  await page.getByText('Inbox zero').waitFor();
+  await inboxPane.getByText('Inbox zero').waitFor();
   console.log('✓ inbox triage inbox → done via UI');
 
   // Verify the server actually persisted the triage (not just local state).
