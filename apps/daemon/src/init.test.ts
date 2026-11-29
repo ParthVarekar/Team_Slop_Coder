@@ -198,6 +198,8 @@ describe('runInit', () => {
       join(projectDir, '.qoder', 'settings.json'),
       join(projectDir, '.qoder', 'mcp.json'),
       join(projectDir, 'opencode.json'),
+      join(projectDir, '.agents', 'hooks.json'),
+      join(projectDir, '.agents', 'mcp_config.json'),
     ];
     for (const file of files) {
       expect(existsSync(file)).toBe(true);
@@ -440,5 +442,110 @@ describe('runInit', () => {
     const formatted = formatInitResult(res);
     expect(formatted).not.toContain(TEST_SECRET);
     expect(formatted).toContain('Bearer <redacted>');
+  });
+
+  it('configures Antigravity hooks.json and mcp_config.json across scopes while preserving existing entries', () => {
+    const userHooksPath = join(homeDir, '.gemini', 'config', 'hooks.json');
+    const userMcpPath = join(homeDir, '.gemini', 'config', 'mcp_config.json');
+    mkdirSync(join(homeDir, '.gemini', 'config'), { recursive: true });
+    writeFileSync(
+      userHooksPath,
+      JSON.stringify({
+        'lint-checker': {
+          PostToolUse: [
+            { matcher: 'run_command', hooks: [{ type: 'command', command: './lint.sh' }] },
+          ],
+        },
+      }),
+    );
+    writeFileSync(
+      userMcpPath,
+      JSON.stringify({ mcpServers: { github: { command: 'npx', args: ['-y', 'gh'] } } }),
+    );
+
+    const installed = runInit({
+      provider: 'antigravity',
+      hooks: true,
+      mcp: true,
+      scope: 'user',
+      dataDir,
+      homeDir,
+      projectDir,
+    });
+    expect(installed.changes.map((c) => c.action)).toEqual(['update', 'update']);
+
+    const hooksObj = JSON.parse(readFileSync(userHooksPath, 'utf8')) as Record<string, unknown>;
+    expect(hooksObj['lint-checker']).toBeDefined();
+    expect(hooksObj.weft).toMatchObject({
+      SessionStart: [
+        { type: 'command', command: `weft hook antigravity --data-dir ${dataDir}`, timeout: 5 },
+      ],
+      PreToolUse: [
+        {
+          matcher: '*',
+          hooks: [
+            { type: 'command', command: `weft hook antigravity --data-dir ${dataDir}`, timeout: 5 },
+          ],
+        },
+      ],
+    });
+
+    const mcpObj = JSON.parse(readFileSync(userMcpPath, 'utf8')) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect(mcpObj.mcpServers.github).toEqual({ command: 'npx', args: ['-y', 'gh'] });
+    expect(mcpObj.mcpServers.weft).toEqual({
+      command: 'weft',
+      args: ['mcp', '--data-dir', dataDir],
+    });
+
+    const again = runInit({
+      provider: 'antigravity',
+      hooks: true,
+      mcp: true,
+      scope: 'user',
+      dataDir,
+      homeDir,
+      projectDir,
+    });
+    expect(again.changes.every((c) => c.action === 'unchanged')).toBe(true);
+
+    // Project scope installs .agents/hooks.json + .agents/mcp_config.json without machine-local --data-dir
+    runInit({
+      provider: 'antigravity',
+      hooks: true,
+      mcp: true,
+      scope: 'project',
+      homeDir,
+      projectDir,
+    });
+    const projectHooks = JSON.parse(
+      readFileSync(join(projectDir, '.agents', 'hooks.json'), 'utf8'),
+    ) as { weft: { SessionStart: Array<{ command: string }> } };
+    expect(projectHooks.weft.SessionStart[0]?.command).toBe('weft hook antigravity');
+    const projectMcp = JSON.parse(
+      readFileSync(join(projectDir, '.agents', 'mcp_config.json'), 'utf8'),
+    ) as { mcpServers: { weft: { command: string; args: string[] } } };
+    expect(projectMcp.mcpServers.weft).toEqual({ command: 'weft', args: ['mcp'] });
+
+    // Uninstall removes only Weft from user Antigravity configs
+    runInit({
+      provider: 'antigravity',
+      uninstall: true,
+      scope: 'user',
+      dataDir,
+      homeDir,
+      projectDir,
+    });
+    const afterRemoveHooks = JSON.parse(readFileSync(userHooksPath, 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(afterRemoveHooks['lint-checker']).toBeDefined();
+    expect(afterRemoveHooks.weft).toBeUndefined();
+    const afterRemoveMcp = JSON.parse(readFileSync(userMcpPath, 'utf8')) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect(afterRemoveMcp.mcpServers).toEqual({ github: { command: 'npx', args: ['-y', 'gh'] } });
   });
 });

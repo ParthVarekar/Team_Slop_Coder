@@ -35,6 +35,7 @@
     "@weft/adapter-cline": "workspace:*",
     "@weft/adapter-generic-cli": "workspace:*",
     "@weft/adapter-aider": "workspace:*",
+    "@weft/adapter-antigravity": "workspace:*",
     "@weft/core": "workspace:*",
     "@weft/protocol": "workspace:*",
     "dependency-cruiser": "^18.7.2",

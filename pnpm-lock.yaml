@@ -51,6 +51,15 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
 
+  adapters/antigravity:
+    dependencies:
+      '@weft/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
   adapters/claude-code:
     dependencies:
       '@weft/core':
@@ -143,6 +152,9 @@ importers:
       '@weft/adapter-aider':
         specifier: workspace:*
         version: link:../../adapters/aider
+      '@weft/adapter-antigravity':
+        specifier: workspace:*
+        version: link:../../adapters/antigravity
       '@weft/adapter-claude-code':
         specifier: workspace:*
         version: link:../../adapters/claude-code

@@ -51,6 +51,13 @@ import {
   AdapterError as AiderAdapterError,
   CAPABILITY_MANIFEST as AIDER_MANIFEST,
 } from '@weft/adapter-aider';
+import {
+  translateHook as translateAntigravityHook,
+  AdapterError as AntigravityAdapterError,
+  denyPreToolUse as denyAntigravityPreToolUse,
+  allowPreToolUse as allowAntigravityPreToolUse,
+  CAPABILITY_MANIFEST as ANTIGRAVITY_MANIFEST,
+} from '@weft/adapter-antigravity';
 import type { Daemon } from './daemon.js';
 import { TaskError, UpdateTaskInputSchema } from './tasks.js';
 import { RepoError } from './repos.js';
@@ -159,7 +166,8 @@ function isAdapterError(
     err instanceof CursorAdapterError ||
     err instanceof ClineAdapterError ||
     err instanceof GenericCliAdapterError ||
-    err instanceof AiderAdapterError
+    err instanceof AiderAdapterError ||
+    err instanceof AntigravityAdapterError
   );
 }
 
@@ -309,6 +317,7 @@ const ADAPTER_MANIFESTS = [
   CLINE_MANIFEST,
   GENERIC_CLI_MANIFEST,
   AIDER_MANIFEST,
+  ANTIGRAVITY_MANIFEST,
 ] as const;
 
 /** Resolve sessions, stamp adapter drafts into protocol-v1 envelopes, ingest. */
@@ -367,10 +376,16 @@ function ingestWithEnforcement(
   events: readonly TranslatedEvent[],
   manifest: CapabilityManifest,
   reply: FastifyReply,
+  buildDenyPayload: (reason: string) => unknown = denyPreToolUse,
+  allowDecisionPayload?: object,
 ): FastifyReply {
   const pre = events.find((e) => e.type === 'tool.pre');
   const path = pre ? preToolUsePath(pre) : null;
-  if (!pre || !path || !daemon.enforcement) return ingestAdapterEvents(daemon, events, reply);
+  if (!pre || !path || !daemon.enforcement) {
+    return allowDecisionPayload
+      ? reply.code(202).send({ ...ingestDrafts(daemon, events), ...allowDecisionPayload })
+      : ingestAdapterEvents(daemon, events, reply);
+  }
 
   const sessionId = daemon.resolveSession(pre.providerSessionId);
   const taskId = daemon.store.getSession(sessionId)?.task_id ?? undefined;
@@ -386,12 +401,14 @@ function ingestWithEnforcement(
     return reply
       .code(200)
       .send(
-        denyPreToolUse(
+        buildDenyPayload(
           `File '${path}' is hard-reserved by another task; edit blocked by Weft team coordination.`,
         ),
       );
   }
-  return ingestAdapterEvents(daemon, events, reply);
+  return allowDecisionPayload
+    ? reply.code(202).send({ ...ingestDrafts(daemon, events), ...allowDecisionPayload })
+    : ingestAdapterEvents(daemon, events, reply);
 }
 
 export interface ApiServer {
@@ -429,11 +446,20 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
     translate: (raw: unknown, ctx: AdapterTranslationContext) => readonly TranslatedEvent[],
     manifest: CapabilityManifest | null,
     reply: FastifyReply,
+    buildDenyPayload?: (reason: string) => unknown,
+    allowDecisionPayload?: object,
   ): FastifyReply => {
     try {
       const events = translate(raw, adapterContext);
       return manifest
-        ? ingestWithEnforcement(daemon, events, manifest, reply)
+        ? ingestWithEnforcement(
+            daemon,
+            events,
+            manifest,
+            reply,
+            buildDenyPayload,
+            allowDecisionPayload,
+          )
         : ingestAdapterEvents(daemon, events, reply);
     } catch (err) {
       if (isAdapterError(err))
@@ -597,6 +623,20 @@ export function createApiServer(daemon: Daemon, options: ApiServerOptions = {}):
   app.post('/v1/hooks/cursor', (req, reply) =>
     translateAndIngest(req.body, translateCursorHook, CURSOR_MANIFEST, reply),
   );
+  // Antigravity command hooks bridge stdin/stdout synchronously to /v1/hooks/antigravity.
+  app.post('/v1/hooks/antigravity', (req, reply) => {
+    const body =
+      req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : null;
+    const isPreToolUse = (body?.hookEventName ?? body?.hook_event_name) === 'PreToolUse';
+    return translateAndIngest(
+      req.body,
+      translateAntigravityHook,
+      ANTIGRAVITY_MANIFEST,
+      reply,
+      denyAntigravityPreToolUse,
+      isPreToolUse ? allowAntigravityPreToolUse() : undefined,
+    );
+  });
 
   // Observe-only bridges: these adapters cannot synchronously deny a tool.
   app.post('/v1/cline/event', (req, reply) =>

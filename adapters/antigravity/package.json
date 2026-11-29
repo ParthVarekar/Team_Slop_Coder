@@ -1,0 +1,25 @@
+{
+  "name": "@weft/adapter-antigravity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Weft adapter for Google Antigravity lifecycle hooks (telemetry + PreToolUse hard enforcement).",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@weft/protocol": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}

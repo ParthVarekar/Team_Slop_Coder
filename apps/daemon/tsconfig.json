@@ -13,6 +13,7 @@
     { "path": "../../adapters/qoder" },
     { "path": "../../adapters/cline" },
     { "path": "../../adapters/generic-cli" },
-    { "path": "../../adapters/aider" }
+    { "path": "../../adapters/aider" },
+    { "path": "../../adapters/antigravity" }
   ]
 }

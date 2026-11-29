@@ -244,7 +244,9 @@ async function main() {
   const adminDialog = page.getByRole('dialog', { name: 'Settings and Administration' });
   await adminDialog.waitFor();
   await adminDialog.getByText('claude-code', { exact: true }).waitFor();
-  await adminDialog.getByText('Hard-block enforced', { exact: true }).waitFor();
+  await adminDialog.getByText('antigravity', { exact: true }).waitFor();
+  await adminDialog.getByText('Hard-block enforced', { exact: true }).first().waitFor();
+  assert.equal(await adminDialog.getByText('Hard-block enforced', { exact: true }).count(), 2);
   await adminDialog
     .getByRole('button', { name: /emitted event types/ })
     .first()

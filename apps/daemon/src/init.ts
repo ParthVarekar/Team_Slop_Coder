@@ -3,12 +3,27 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
-export const INIT_PROVIDERS = ['claude-code', 'codex', 'cursor', 'qoder', 'opencode'] as const;
+export const INIT_PROVIDERS = [
+  'claude-code',
+  'codex',
+  'cursor',
+  'qoder',
+  'opencode',
+  'antigravity',
+] as const;
 export type ProviderName = (typeof INIT_PROVIDERS)[number];
 export type InitProvider = ProviderName | 'all';
 export type InitScope = 'user' | 'project';
 
-const InitProviderSchema = z.enum(['claude-code', 'codex', 'cursor', 'qoder', 'opencode', 'all']);
+const InitProviderSchema = z.enum([
+  'claude-code',
+  'codex',
+  'cursor',
+  'qoder',
+  'opencode',
+  'antigravity',
+  'all',
+]);
 const InitScopeSchema = z.enum(['user', 'project']);
 
 export const InitOptionsSchema = z.object({
@@ -87,7 +102,13 @@ interface OpenCodeStyleSpec {
   mcpPath: (ctx: ResolvedContext) => string;
 }
 
-type ProviderSpec = ClaudeStyleSpec | CursorStyleSpec | OpenCodeStyleSpec;
+interface AntigravityStyleSpec {
+  kind: 'antigravity-style';
+  hooksPath: (ctx: ResolvedContext) => string;
+  mcpPath: (ctx: ResolvedContext) => string;
+}
+
+type ProviderSpec = ClaudeStyleSpec | CursorStyleSpec | OpenCodeStyleSpec | AntigravityStyleSpec;
 
 interface ResolvedContext {
   scope: InitScope;
@@ -104,6 +125,7 @@ interface ResolvedContext {
   allowEnvVar: boolean;
   containsRawSecret: boolean;
   mcpArgs: string[];
+  hookCommandArgs: string[];
 }
 
 const CLAUDE_EVENTS: readonly HookEventSpec[] = [
@@ -215,6 +237,17 @@ const PROVIDER_SPECS: Record<ProviderName, ProviderSpec> = {
       const xdg = !ctx.customHomeDir ? process.env.XDG_CONFIG_HOME?.trim() : undefined;
       return join(xdg || join(ctx.homeDir, '.config'), 'opencode', 'opencode.json');
     },
+  },
+  antigravity: {
+    kind: 'antigravity-style',
+    hooksPath: (ctx) =>
+      ctx.scope === 'user'
+        ? join(ctx.homeDir, '.gemini', 'config', 'hooks.json')
+        : join(ctx.projectDir, '.agents', 'hooks.json'),
+    mcpPath: (ctx) =>
+      ctx.scope === 'user'
+        ? join(ctx.homeDir, '.gemini', 'config', 'mcp_config.json')
+        : join(ctx.projectDir, '.agents', 'mcp_config.json'),
   },
 };
 
@@ -359,6 +392,35 @@ function buildClaudeStyleHooks(
   return root;
 }
 
+function quoteShellArg(arg: string): string {
+  return /\s/.test(arg) ? JSON.stringify(arg) : arg;
+}
+
+function buildAntigravityHooks(
+  existing: Record<string, unknown>,
+  ctx: ResolvedContext,
+): Record<string, unknown> {
+  const root = { ...existing };
+  if (ctx.uninstall) {
+    delete root.weft;
+    return root;
+  }
+  const command = ['weft', 'hook', 'antigravity', ...ctx.hookCommandArgs]
+    .map(quoteShellArg)
+    .join(' ');
+  const flatHandler = [{ type: 'command', command, timeout: 5 }];
+  const toolGroup = [{ matcher: '*', hooks: flatHandler }];
+  root.weft = {
+    SessionStart: flatHandler,
+    PreInvocation: flatHandler,
+    PostInvocation: flatHandler,
+    PreToolUse: toolGroup,
+    PostToolUse: toolGroup,
+    Stop: flatHandler,
+  };
+  return root;
+}
+
 function buildCursorHooks(
   existing: Record<string, unknown>,
   spec: CursorStyleSpec,
@@ -455,7 +517,7 @@ function applyFileChange(
 
 function planJsonHooks(
   provider: ProviderName,
-  spec: ClaudeStyleSpec | CursorStyleSpec,
+  spec: ClaudeStyleSpec | CursorStyleSpec | AntigravityStyleSpec,
   ctx: ResolvedContext,
 ): PlannedFileChange {
   const filePath = spec.hooksPath(ctx);
@@ -466,7 +528,9 @@ function planJsonHooks(
   const nextObj =
     spec.kind === 'claude-style'
       ? buildClaudeStyleHooks(data, spec, ctx)
-      : buildCursorHooks(data, spec, ctx);
+      : spec.kind === 'antigravity-style'
+        ? buildAntigravityHooks(data, ctx)
+        : buildCursorHooks(data, spec, ctx);
   const nextRaw = `${JSON.stringify(nextObj, null, 2)}\n`;
   return applyFileChange(
     provider,
@@ -542,14 +606,14 @@ function planProvider(
   return changes;
 }
 
-function buildMcpArgs(
+function buildTargetFlags(
   scope: InitScope,
   explicitDataDir: boolean,
   dataDir: string,
   host: string,
   port: number,
 ): string[] {
-  const args = ['mcp'];
+  const args: string[] = [];
   if (scope === 'user' || explicitDataDir) {
     args.push('--data-dir', dataDir);
   }
@@ -559,10 +623,10 @@ function buildMcpArgs(
 }
 
 /**
- * Configure (or uninstall) Weft HTTP hooks and/or the `weft mcp` stdio entry
- * across supported AI coding providers (`claude-code`, `codex`, `cursor`,
- * `qoder`, `opencode`, or `all`). Merges idempotently and preserves user hooks
- * and MCP servers. Never embeds raw hook secrets into `--scope project` files.
+ * Configure (or uninstall) Weft hooks and/or the `weft mcp` stdio entry across
+ * supported AI coding providers (`claude-code`, `codex`, `cursor`, `qoder`,
+ * `opencode`, `antigravity`, or `all`). Merges idempotently and preserves user
+ * hooks and MCP servers. Never embeds raw hook secrets into `--scope project` files.
  */
 export function runInit(options: InitOptions = {}): InitResult {
   const explicitDataDir = options.dataDir !== undefined;
@@ -581,10 +645,16 @@ export function runInit(options: InitOptions = {}): InitResult {
 
   const providers: readonly ProviderName[] = o.provider === 'all' ? INIT_PROVIDERS : [o.provider];
   const needsHookSecret =
-    doHooks && !o.uninstall && providers.some((p) => PROVIDER_SPECS[p].kind !== 'opencode-style');
+    doHooks &&
+    !o.uninstall &&
+    providers.some((p) => {
+      const kind = PROVIDER_SPECS[p].kind;
+      return kind !== 'opencode-style' && kind !== 'antigravity-style';
+    });
 
   const warnings: string[] = [];
   const secret = resolveSecret(dataDir, o.scope, needsHookSecret, o.dryRun, warnings);
+  const targetFlags = buildTargetFlags(o.scope, explicitDataDir, dataDir, o.host, o.port);
 
   const ctx: ResolvedContext = {
     scope: o.scope,
@@ -600,7 +670,8 @@ export function runInit(options: InitOptions = {}): InitResult {
     hookTokenExpr: secret.tokenExpr,
     allowEnvVar: secret.allowEnvVar,
     containsRawSecret: secret.containsRawSecret,
-    mcpArgs: buildMcpArgs(o.scope, explicitDataDir, dataDir, o.host, o.port),
+    mcpArgs: ['mcp', ...targetFlags],
+    hookCommandArgs: targetFlags,
   };
 
   const changes = providers.flatMap((provider) => planProvider(provider, ctx, warnings));

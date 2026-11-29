@@ -124,18 +124,18 @@ weft init --provider claude-code --mcp   # install only MCP config for Claude Co
 weft init --hooks --mcp                  # install both HTTP hooks and MCP config
 ```
 
-Supported `--provider` values are `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, and `all` (default). `weft init` merges idempotently while preserving your existing hooks and MCP servers:
+Supported `--provider` values are `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, `antigravity`, and `all` (default). `weft init` merges idempotently while preserving your existing hooks and MCP servers:
 
 | Flag                | Default      | Purpose                                                                                         |
 | ------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
-| `--provider <name>` | `all`        | `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, or `all`                                 |
-| `--hooks`           | on (default) | Install/remove HTTP hook entries (default unless `--mcp` is passed without `--hooks`)           |
+| `--provider <name>` | `all`        | `claude-code`, `codex`, `cursor`, `qoder`, `opencode`, `antigravity`, or `all`                  |
+| `--hooks`           | on (default) | Install/remove hook entries (default unless `--mcp` is passed without `--hooks`)                |
 | `--mcp`             | off          | Install/remove `weft mcp` stdio entry (on `--uninstall`, removes both hooks and MCP if no flag) |
 | `--scope <scope>`   | `user`       | `user` writes home/XDG config files; `project` writes repository-local config files             |
 | `--dry-run`         | `false`      | Print planned file changes without writing; redacts live `hook_secret` values from stdout       |
 | `--uninstall`       | `false`      | Remove only Weft hook and/or MCP entries from provider configs                                  |
 
-`weft init` also honors `--data-dir`, `--host`, `--port`, and `--config`. OpenCode bridges SSE `/event` frames to `POST /v1/opencode/event` rather than using native HTTP hooks, so `weft init --hooks` emits a note for OpenCode while `--mcp` configures `opencode.json`.
+`weft init` also honors `--data-dir`, `--host`, `--port`, and `--config`. OpenCode bridges SSE `/event` frames to `POST /v1/opencode/event` rather than using native HTTP hooks, so `weft init --hooks` emits a note for OpenCode while `--mcp` configures `opencode.json`. Google Antigravity configures command hooks (`weft hook antigravity`) in `~/.gemini/config/hooks.json` (`--scope user`) or `.agents/hooks.json` (`--scope project`), and MCP in `~/.gemini/config/mcp_config.json` or `.agents/mcp_config.json`.
 
 > **Security note (`--scope project`):** `weft init --scope project` **never** writes the raw `hook_secret` from `.weft/identity.json` into repository files. Instead, it writes `"Authorization": "Bearer $WEFT_HOOK_SECRET"` with `"allowedEnvVars": ["WEFT_HOOK_SECRET"]`. Export `WEFT_HOOK_SECRET` in your shell before launching your agent, or use `--scope user` (which writes user hook files with owner-only `0600` permissions where supported).
 
@@ -209,17 +209,18 @@ Keyboard shortcuts (single-key shortcuts ignore inputs, editable elements, and o
 
 Adapters normalize provider data into protocol-v1 events. Fidelity describes what the adapter can observe; enforcement is a separate capability.
 
-| Provider            | Transport / endpoint                            | Fidelity and limits                                                                  |
-| ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Claude Code         | Native hooks → `POST /v1/hooks/claude`          | High; synchronous PreToolUse is the only current hard-block boundary                 |
-| Codex Hooks         | Native hooks → `POST /v1/hooks/codex`           | High telemetry, but provider failures are fail-open; reservations remain advisory    |
-| Codex legacy notify | Command/HTTP bridge → `POST /v1/notify/codex`   | Low; turn-complete status only, no enforcement                                       |
-| OpenCode            | SSE frames bridged to `POST /v1/opencode/event` | High after-the-fact telemetry; observe-only, no pre-tool blocking                    |
-| Qoder               | Native hooks → `POST /v1/hooks/qoder`           | High telemetry; current response is advisory, not a provider-native deny contract    |
-| Cursor              | Beta hooks → `POST /v1/hooks/cursor`            | Medium; fail-open, subagent/unknown hooks omitted, wire format needs re-verification |
-| Cline               | SDK/OTel push → `POST /v1/cline/event`          | Medium; reported lifecycle/results only, observe-only                                |
-| Generic CLI         | Wrapper events → `POST /v1/generic-cli/event`   | Low; process/command/file lifecycle, no tool transcript or enforcement               |
-| Aider               | Wrap/poll events → `POST /v1/aider/event`       | Low; lifecycle, reported commits and file changes, observe-only                      |
+| Provider            | Transport / endpoint                                               | Fidelity and limits                                                                  |
+| ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Claude Code         | Native hooks → `POST /v1/hooks/claude`                             | High; synchronous PreToolUse is the only HTTP hard-block boundary                    |
+| Antigravity         | Command bridge (`weft hook antigravity`) → `/v1/hooks/antigravity` | High; synchronous `PreToolUse` supports `decision: "deny"` hard blocks               |
+| Codex Hooks         | Native hooks → `POST /v1/hooks/codex`                              | High telemetry, but provider failures are fail-open; reservations remain advisory    |
+| Codex legacy notify | Command/HTTP bridge → `POST /v1/notify/codex`                      | Low; turn-complete status only, no enforcement                                       |
+| OpenCode            | SSE frames bridged to `POST /v1/opencode/event`                    | High after-the-fact telemetry; observe-only, no pre-tool blocking                    |
+| Qoder               | Native hooks → `POST /v1/hooks/qoder`                              | High telemetry; current response is advisory, not a provider-native deny contract    |
+| Cursor              | Beta hooks → `POST /v1/hooks/cursor`                               | Medium; fail-open, subagent/unknown hooks omitted, wire format needs re-verification |
+| Cline               | SDK/OTel push → `POST /v1/cline/event`                             | Medium; reported lifecycle/results only, observe-only                                |
+| Generic CLI         | Wrapper events → `POST /v1/generic-cli/event`                      | Low; process/command/file lifecycle, no tool transcript or enforcement               |
+| Aider               | Wrap/poll events → `POST /v1/aider/event`                          | Low; lifecycle, reported commits and file changes, observe-only                      |
 
 Every `/v1/` daemon request except `/v1/bootstrap` (and static UI assets) requires the per-machine bearer secret. Do not assume an adapter sees full transcripts, subagents, or every edit. Check `GET /v1/adapters` or the UI **Adapters** tab for runtime capability manifests.
 
@@ -292,7 +293,7 @@ Latest local measurements from Windows x64 with 16 available CPUs. These are rep
 
 | Check                  | Latest result                                                                                                         | Scope                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Unit/integration suite | 85 files, 985 tests passed                                                                                            | Source tree, including real embedded-Postgres server tests                                                       |
+| Unit/integration suite | 87 files, 997 tests passed                                                                                            | Source tree, including real embedded-Postgres server tests                                                       |
 | Local UI golden path   | Event→UI p95 74.27 ms; idle CPU 0.31%; RSS 121.2 MB                                                                   | Real daemon, Vite UI, hook ingest, SSE, repository/task workflow, retention dry run                              |
 | UI event flood         | 30,000/30,000 accepted at 500.03 events/s; 60.00 fps; frame p95 16.7 ms; INP p98 15.3 ms; zero long tasks/page errors | Production UI in headless Chromium with real team server, Postgres, HTTP ingest and SSE; excludes daemon/watcher |
 | SSE catch-up           | 10,000 events in 61.53 ms                                                                                             | Loopback connect plus complete frame catch-up and sequence validation                                            |

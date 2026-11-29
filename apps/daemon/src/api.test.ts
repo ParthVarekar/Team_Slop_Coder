@@ -446,6 +446,31 @@ describe('local API', () => {
       ],
       types: ['session.started', 'commit.created', 'file.changed'],
     },
+    {
+      name: 'Antigravity',
+      url: '/v1/hooks/antigravity',
+      provider: 'antigravity',
+      payloads: [
+        {
+          hookEventName: 'SessionStart',
+          conversationId: 'native-agy',
+          workspacePaths: ['/repo'],
+          modelName: 'gemini-3.8-pro',
+        },
+        {
+          hookEventName: 'PreInvocation',
+          conversationId: 'native-agy',
+          invocationNum: 1,
+          lastUserInput: 'Fix auth token check',
+        },
+        {
+          hookEventName: 'PostToolUse',
+          conversationId: 'native-agy',
+          toolCall: { id: 'tc_1', name: 'edit_file', args: { Path: 'src/a.ts' } },
+        },
+      ],
+      types: ['session.started', 'prompt.submitted', 'session.status', 'tool.post', 'file.changed'],
+    },
   ];
 
   it.each(adapterCases)(
@@ -519,7 +544,13 @@ describe('local API', () => {
       'cline',
       'generic',
       'aider',
+      'antigravity',
     ]);
+    expect(adapters.find((a) => a.provider === 'antigravity')).toMatchObject({
+      fidelity: 'high',
+      transport: ['command', 'http'],
+      enforcement: { preToolUse: true, mode: 'sync', hardBlock: true },
+    });
     expect(adapters.find((a) => a.provider === 'qoder')).toMatchObject({
       fidelity: 'high',
       enforcement: { hardBlock: false },
@@ -1665,5 +1696,39 @@ describe('PreToolUse hard-lock enforcement', () => {
     });
     expect(res.statusCode).toBe(202);
     expect(res.json().hookSpecificOutput).toBeUndefined();
+  });
+
+  it('denies a rival file edit on Antigravity (hardBlock) and returns allow when permitted', async () => {
+    const agySession = seedSession('conv_agy_rival', 'task_rival');
+    const denied = await teamApi.app.inject({
+      method: 'POST',
+      url: '/v1/hooks/antigravity',
+      headers: teamAuth(),
+      payload: {
+        hookEventName: 'PreToolUse',
+        conversationId: 'conv_agy_rival',
+        toolCall: { id: 'tc_agy_1', name: 'edit_file', args: { Path: 'src/a.ts' } },
+      },
+    });
+    expect(denied.statusCode).toBe(200);
+    expect(denied.json()).toMatchObject({
+      decision: 'deny',
+      reason: expect.stringContaining('src/a.ts'),
+    });
+    teamDaemon.pipeline.flush();
+    expect(toolPrePayload(agySession)?.reservation_check).toBe('blocked');
+
+    const allowed = await teamApi.app.inject({
+      method: 'POST',
+      url: '/v1/hooks/antigravity',
+      headers: teamAuth(),
+      payload: {
+        hookEventName: 'PreToolUse',
+        conversationId: 'conv_agy_rival',
+        toolCall: { id: 'tc_agy_2', name: 'edit_file', args: { Path: 'docs/a.md' } },
+      },
+    });
+    expect(allowed.statusCode).toBe(202);
+    expect(allowed.json()).toMatchObject({ accepted: 1, count: 1, decision: 'allow' });
   });
 });

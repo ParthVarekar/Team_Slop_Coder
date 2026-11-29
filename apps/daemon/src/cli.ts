@@ -67,9 +67,11 @@ Commands:
   start      Run the daemon + local API (and UI if built) in the foreground
   stop       Stop a running daemon (via pidfile)
   status     Query a running daemon's /healthz
-  init       Configure Weft HTTP hooks and/or MCP in provider configs
-             (--provider claude-code|codex|cursor|qoder|opencode|all,
+  init       Configure Weft hooks and/or MCP in provider configs
+             (--provider claude-code|codex|cursor|qoder|opencode|antigravity|all,
               --mcp, --hooks, --scope user|project, --dry-run, --uninstall)
+  hook       Bridge stdin/stdout lifecycle hooks to the running daemon:
+               hook antigravity   Antigravity command-hook bridge (reads stdin JSON)
   mcp        Run the MCP coordination server over stdio (agent integration;
              requires a running daemon: weft start)
   repo       Manage watched repositories against a running daemon:
@@ -265,9 +267,31 @@ async function mcpCommand(flags: Record<string, string>): Promise<void> {
   process.on('SIGTERM', () => void shutdown());
 }
 
+async function hookCommand(positionals: string[], flags: Record<string, string>): Promise<void> {
+  const provider = positionals[0] ?? '';
+  if (provider !== 'antigravity') {
+    console.error(
+      'usage: weft hook antigravity [--data-dir <dir>] [--host <host>] [--port <port>]',
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const config = resolveConfig(flags);
+  const { runHookBridge } = await import('./hook-bridge.js');
+  const output = await runHookBridge({
+    provider,
+    baseUrl: `http://${config.hooks.host}:${config.hooks.port}`,
+    dataDir: flags['data-dir'] ?? config.dataDir,
+    explicitDataDir: Boolean(flags['data-dir']),
+  });
+  console.log(JSON.stringify(output));
+}
+
 async function initCommand(flags: Record<string, string>): Promise<void> {
   if (flags.provider === 'true') {
-    console.error('--provider requires one of: claude-code|codex|cursor|qoder|opencode|all');
+    console.error(
+      '--provider requires one of: claude-code|codex|cursor|qoder|opencode|antigravity|all',
+    );
     process.exitCode = 1;
     return;
   }
@@ -315,6 +339,9 @@ async function main(): Promise<void> {
       break;
     case 'init':
       await initCommand(flags);
+      break;
+    case 'hook':
+      await hookCommand(positionals, flags);
       break;
     case 'mcp':
       await mcpCommand(flags);
