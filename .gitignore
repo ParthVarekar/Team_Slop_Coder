@@ -34,3 +34,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# HyperFrames local render caches
+docs/advert/.hyperframes/
+docs/advert/renders/

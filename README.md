@@ -1,8 +1,77 @@
-# Weft
+<div align="center">
 
-Weft is a local-first coordination, observability, and verification system for developers and coding agents working in the same repository. Agents keep running in their native tools; Weft collects their events, coordinates tasks and file reservations, detects overlap, manages task worktrees, and records validation evidence.
+<h1>Weft</h1>
 
-**Status:** unpublished source preview (`0.0.0`). There is no published npm package or registry image. Use a source checkout, a locally built daemon tarball, or the local Docker image described below.
+<p><strong>Local-first coordination, observability, and verification for developers and coding agents working in the same repository.</strong></p>
+
+<p>
+  <a href="#inside-mission-control">Product Tour</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#solo-quickstart">Solo Quickstart</a> ·
+  <a href="#team-quickstart">Team Quickstart</a> ·
+  <a href="#adapters-and-fidelity">Adapters</a> ·
+  <a href="#security-model">Security</a>
+</p>
+
+<p>
+  <a href="docs/media/weft-advert.mp4">
+    <img src="docs/media/weft-hero.gif" alt="Weft launch advert — parallel coding agents coordinated through one local-first control plane" width="880" />
+  </a>
+</p>
+
+<p>
+  <sub>Generated purely in code via HTML + GSAP (<a href="docs/advert/"><code>docs/advert/</code></a>) · <a href="docs/media/weft-advert.mp4">Watch 1080p 30fps MP4</a></sub>
+</p>
+
+</div>
+
+Weft lets coding agents keep running in their native tools while collecting normalized events, coordinating tasks and file reservations, catching textual and AST symbol overlap before merge, managing task worktrees, and gating task completion on real validation evidence.
+
+**Status:** unpublished source preview (`0.0.0`). There is no published npm package or registry image. Use a source checkout, a locally built daemon tarball, or the local Docker setup described below.
+
+## Inside Mission Control
+
+All views below are served locally from the built daemon UI (`weft start`) or the Vite development server (`127.0.0.1:5173`).
+
+### 1. Live Activity Stream & Task Inspector
+
+Virtualizes grouped hook events across agents (`Claude Code`, `Codex`, file watcher) with category/session/repo/task filtering, prompt-turn jump navigation, task claims, handoff bundles, and persistent task comments.
+
+<p align="center">
+  <img src="docs/media/ui-stream.png" alt="Weft Mission Control live grouped stream and Task Inspector" width="880" />
+</p>
+
+### 2. Pre-Merge Conflicts & L1/L2 Symbol Overlap
+
+Runs non-mutating `git merge-tree` textual checks alongside Tree-sitter L1 symbol overlap and L2 signature-impact analysis before branches collide in `origin`.
+
+<p align="center">
+  <img src="docs/media/ui-conflicts.png" alt="Weft pre-merge conflict gate and L1/L2 AST symbol overlap detection" width="880" />
+</p>
+
+### 3. Changes & Split Diff Viewer
+
+Compacted workspace file tree with kind filters (`all`, `modified`, `added`, `deleted`, `renamed`, `untracked`), word-level `Unified` and `Split` diffs, unchanged-line folding, `200 KB`/`1 MB` safety caps, and secret redaction.
+
+<p align="center">
+  <img src="docs/media/ui-changes.png" alt="Weft Changes file tree and Split diff viewer" width="880" />
+</p>
+
+### 4. Validation Matrix, TIA & Contract Gates
+
+Executes operator-configured local checks (`full` or TIA `affected` selection), displays run history with redacted logs, runs contract gates (`oasdiff`, `buf`, `squawk`, `prisma`, `custom`), and distinguishes `Self-validated` from `Independent` cross-device runs.
+
+<p align="center">
+  <img src="docs/media/ui-validation.png" alt="Weft Validation checks matrix, TIA finder, and run history" width="880" />
+</p>
+
+### 5. Merge Queue, Failure Attribution & Safe Revert
+
+Coordinates server-leased CAS merges (`weft-server` in team mode), ranks suspect commits since the healthy baseline, confirms regressions via revert-test, and executes conflict-safe reverts after snapshotting auto-WIP.
+
+<p align="center">
+  <img src="docs/media/ui-merge-health.png" alt="Weft Merge Queue, culprit attribution, and safe revert view" width="880" />
+</p>
 
 ## Architecture
 
@@ -224,7 +293,7 @@ Latest local measurements from Windows x64 with 16 available CPUs. These are rep
 | Check                  | Latest result                                                                                                         | Scope                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Unit/integration suite | 85 files, 985 tests passed                                                                                            | Source tree, including real embedded-Postgres server tests                                                       |
-| Local UI golden path   | Event→UI p95 73.40 ms; idle CPU 0.78%; RSS 114.5 MB                                                                   | Real daemon, Vite UI, hook ingest, SSE, repository/task workflow, retention dry run                              |
+| Local UI golden path   | Event→UI p95 74.27 ms; idle CPU 0.31%; RSS 121.2 MB                                                                   | Real daemon, Vite UI, hook ingest, SSE, repository/task workflow, retention dry run                              |
 | UI event flood         | 30,000/30,000 accepted at 500.03 events/s; 60.00 fps; frame p95 16.7 ms; INP p98 15.3 ms; zero long tasks/page errors | Production UI in headless Chromium with real team server, Postgres, HTTP ingest and SSE; excludes daemon/watcher |
 | SSE catch-up           | 10,000 events in 61.53 ms                                                                                             | Loopback connect plus complete frame catch-up and sequence validation                                            |
 | SSE fan-out            | 100 clients, 5,000 events, 500,000 deliveries, zero invalid clients                                                   | Team-server Node process; excludes embedded Postgres and load generator                                          |

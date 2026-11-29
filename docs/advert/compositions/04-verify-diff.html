@@ -1,0 +1,165 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #0d1117);
+      font-family: var(--font-display, 'Inter', sans-serif);
+      color: var(--color-ink, #e6edf3);
+    }
+    .s4-iris-stage {
+      position: absolute;
+      inset: 0;
+    }
+    .s4-header {
+      position: absolute;
+      left: 192px;
+      top: 76px;
+      width: 1536px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 4;
+    }
+    .s4-h1 {
+      font-size: 62px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .s4-pass {
+      color: var(--color-pass, #3fb950);
+    }
+    .s4-accent {
+      color: var(--color-accent, #4493f8);
+    }
+    .s4-badge {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 10px;
+      background: var(--color-surface, #161b22);
+      border: 2px solid var(--color-pass, #3fb950);
+      color: var(--color-pass, #3fb950);
+    }
+    .s4-frame-box {
+      position: absolute;
+      left: 144px;
+      top: 196px;
+      width: 1632px;
+      height: 820px;
+      border-radius: 16px;
+      border: 2px solid var(--color-border, #30363d);
+      overflow: hidden;
+      background: var(--color-inset, #010409);
+      box-shadow: 0 28px 64px rgba(1, 4, 9, 0.78);
+    }
+    .s4-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .s4-wipe-layer {
+      position: absolute;
+      inset: 0;
+      background: var(--color-ground, #0d1117);
+      z-index: 6;
+    }
+    .s4-badge-blue {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 10px;
+      background: var(--color-surface, #161b22);
+      border: 2px solid var(--color-accent, #4493f8);
+      color: var(--color-accent, #4493f8);
+    }
+  </style>
+
+  <div id="root" data-composition-id="verify-diff" data-width="1920" data-height="1080">
+    <div id="s4-iris-clip" class="clip" data-start="0" data-duration="5">
+      <div id="s4-iris" class="s4-iris-stage">
+        <div class="s4-header">
+          <div id="s4-title-a-clip" class="clip" data-start="0" data-duration="1.95">
+            <h1 id="s4-title-a" class="s4-h1">
+              Verify checks. <span class="s4-pass">2/2 passed.</span>
+            </h1>
+          </div>
+          <div id="s4-badge-a-clip" class="clip" data-start="0.1" data-duration="1.85">
+            <div class="s4-badge">TIA + Contract Gates</div>
+          </div>
+        </div>
+
+        <div id="s4-val-clip" class="clip" data-start="0" data-duration="2.2">
+          <div class="s4-frame-box">
+            <img
+              class="s4-screen"
+              src="assets/ui-validation.png"
+              alt="Weft Validation checks matrix and run history"
+            />
+          </div>
+        </div>
+
+        <div
+          id="s4-split-clip"
+          class="clip"
+          data-start="1.75"
+          data-duration="3.25"
+          data-layout-allow-overlap="true"
+        >
+          <div id="s4-split-layer" class="s4-wipe-layer">
+            <div class="s4-header">
+              <div id="s4-title-b-clip" class="clip" data-start="1.85" data-duration="3.15">
+                <h1 id="s4-title-b" class="s4-h1">
+                  Inspect diffs. <span class="s4-accent">Merge safely.</span>
+                </h1>
+              </div>
+              <div id="s4-badge-b-clip" class="clip" data-start="1.95" data-duration="3.05">
+                <div class="s4-badge-blue">Auto-WIP · Safe revert</div>
+              </div>
+            </div>
+
+            <div class="s4-frame-box">
+              <img
+                class="s4-screen"
+                src="assets/ui-changes.png"
+                alt="Weft Changes Split Diff viewer"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Expand directly from Scene 3's card silhouette so t=0 has zero blank frame
+    tl.fromTo(
+      '#s4-iris',
+      { clipPath: 'inset(24% 16% 18% 16% round 16px)' },
+      { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 0.36, ease: 'expo.out' },
+      0,
+    );
+    // Horizontal split wipe revealing Split Diff & Safe Auto-WIP cleanly before midpoint (2.5s)
+    tl.fromTo(
+      '#s4-split-layer',
+      { clipPath: 'inset(0% 100% 0% 0%)' },
+      { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.42, ease: 'power2.inOut' },
+      1.75,
+    );
+    tl.fromTo(
+      '#s4-title-b',
+      { opacity: 0, filter: 'blur(6px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.22, ease: 'power4.out' },
+      1.85,
+    );
+    window.__timelines['verify-diff'] = tl;
+  </script>
+</template>

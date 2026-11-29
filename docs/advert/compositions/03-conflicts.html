@@ -1,0 +1,175 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #0d1117);
+      font-family: var(--font-display, 'Inter', sans-serif);
+      color: var(--color-ink, #e6edf3);
+    }
+    .s3-stage {
+      position: absolute;
+      inset: 0;
+    }
+    .s3-header {
+      position: absolute;
+      left: 192px;
+      top: 76px;
+      width: 1536px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .s3-h1 {
+      font-size: 62px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .s3-warn {
+      color: var(--color-warn, #d29922);
+    }
+    .s3-badge {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 10px;
+      background: var(--color-surface, #161b22);
+      border: 2px solid var(--color-warn, #d29922);
+      color: var(--color-warn, #d29922);
+    }
+    .s3-frame-box {
+      position: absolute;
+      left: 144px;
+      top: 196px;
+      width: 1632px;
+      height: 820px;
+      border-radius: 16px;
+      border: 2px solid var(--color-border, #30363d);
+      overflow: hidden;
+      background: var(--color-inset, #010409);
+      box-shadow: 0 28px 64px rgba(1, 4, 9, 0.78);
+    }
+    .s3-screen {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .s3-focus-wrap {
+      position: absolute;
+      left: 360px;
+      top: 520px;
+      width: 1200px;
+      z-index: 5;
+    }
+    .s3-focus-card {
+      background: var(--color-surface, #161b22);
+      border: 3px solid var(--color-warn, #d29922);
+      border-radius: 16px;
+      padding: 36px 44px;
+      box-shadow: 0 32px 72px rgba(1, 4, 9, 0.92);
+    }
+    .s3-focus-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .s3-focus-tag {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--color-warn, #d29922);
+    }
+    .s3-focus-symbol {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--color-ink, #e6edf3);
+    }
+    .s3-focus-detail {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: var(--color-muted, #8b949e);
+    }
+  </style>
+
+  <div id="root" data-composition-id="conflicts" data-width="1920" data-height="1080">
+    <div id="s3-stage-clip" class="clip" data-start="0" data-duration="5">
+      <div id="s3-stage" class="s3-stage">
+        <div class="s3-header">
+          <div id="s3-title-clip" class="clip" data-start="0" data-duration="5">
+            <h1 id="s3-title" class="s3-h1">
+              Catch overlap <span class="s3-warn">before merge</span>
+            </h1>
+          </div>
+          <div id="s3-badge-clip" class="clip" data-start="0.2" data-duration="4.8">
+            <div id="s3-badge" class="s3-badge">merge-tree + L1/L2 AST</div>
+          </div>
+        </div>
+
+        <div id="s3-screen-clip" class="clip" data-start="0" data-duration="5">
+          <div class="s3-frame-box">
+            <img
+              id="s3-screen"
+              class="s3-screen"
+              src="assets/ui-conflicts.png"
+              alt="Weft Conflicts and Symbol Overlap detection"
+            />
+          </div>
+        </div>
+
+        <div
+          id="s3-focus-clip"
+          class="clip"
+          data-start="1.35"
+          data-duration="3.65"
+          data-layout-allow-overlap="true"
+        >
+          <div id="s3-focus-wrap" class="s3-focus-wrap" data-hold="true">
+            <div class="s3-focus-card">
+              <div class="s3-focus-top">
+                <span class="s3-focus-tag">SYMBOL OVERLAP · L1/L2</span>
+                <span class="s3-focus-detail">src/auth/session.ts</span>
+              </div>
+              <div class="s3-focus-symbol">
+                feat/oauth-pkce × feat/session-rotation → verifySessionToken()
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Whip entrance from right mid-frame so cut frame is never empty
+    tl.fromTo('#s3-stage', { x: 960 }, { x: 0, duration: 0.24, ease: 'power4.out' }, 0);
+    // Title settles cleanly without bounce
+    tl.fromTo(
+      '#s3-title',
+      { opacity: 0.5, filter: 'blur(4px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.2, ease: 'power4.out' },
+      0,
+    );
+    // Bring semantic symbol overlap card forward at legible scale (holds cleanly through end for card-to-card morph)
+    tl.fromTo(
+      '#s3-screen',
+      { filter: 'brightness(1)' },
+      { filter: 'brightness(0.68)', duration: 0.35, ease: 'power2.inOut' },
+      1.35,
+    );
+    tl.fromTo(
+      '#s3-focus-wrap',
+      { scale: 0.78, opacity: 0, y: 24 },
+      { scale: 1, opacity: 1, y: 0, duration: 0.38, ease: 'expo.out' },
+      1.35,
+    );
+    window.__timelines['conflicts'] = tl;
+  </script>
+</template>

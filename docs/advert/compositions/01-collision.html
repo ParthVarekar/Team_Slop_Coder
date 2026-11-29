@@ -1,0 +1,302 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #0d1117);
+      font-family: var(--font-display, 'Inter', sans-serif);
+      color: var(--color-ink, #e6edf3);
+    }
+    .s1-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(48, 54, 61, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(48, 54, 61, 0.28) 1px, transparent 1px);
+      background-size: 96px 96px;
+    }
+    .s1-stage {
+      position: absolute;
+      left: 192px;
+      top: 108px;
+      width: 1536px;
+      height: 864px;
+    }
+    .s1-headline-slot {
+      position: relative;
+      height: 110px;
+      display: flex;
+      align-items: center;
+    }
+    .s1-h1 {
+      font-size: 68px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--color-ink, #e6edf3);
+    }
+    .s1-accent {
+      color: var(--color-accent, #4493f8);
+    }
+    .s1-danger {
+      color: var(--color-danger, #f85149);
+    }
+    .s1-lanes {
+      margin-top: 28px;
+      display: flex;
+      gap: 48px;
+      width: 1536px;
+      height: 690px;
+    }
+    .s1-lane {
+      flex: 1;
+      background: var(--color-surface, #161b22);
+      border: 2px solid var(--color-border, #30363d);
+      border-radius: 16px;
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 28px 64px rgba(1, 4, 9, 0.72);
+    }
+    .s1-lane-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #21262d;
+    }
+    .s1-agent-name {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--color-ink, #e6edf3);
+    }
+    .s1-branch {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: var(--color-muted, #8b949e);
+    }
+    .s1-code-block {
+      margin-top: 28px;
+      background: var(--color-inset, #010409);
+      border: 2px solid #21262d;
+      border-radius: 12px;
+      padding: 28px;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      line-height: 1.55;
+      color: var(--color-muted, #8b949e);
+    }
+    .s1-hit-line {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(210, 153, 34, 0.16);
+      border-left: 5px solid var(--color-warn, #d29922);
+      color: var(--color-ink, #e6edf3);
+    }
+    .s1-lane-footer {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .s1-status-tag {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 10px;
+      background: #21262d;
+      color: var(--color-warn, #d29922);
+      border: 2px solid var(--color-warn, #d29922);
+    }
+    .s1-seam-line {
+      position: absolute;
+      left: 957px;
+      top: 246px;
+      width: 6px;
+      height: 690px;
+      background: var(--color-danger, #f85149);
+    }
+    .s1-stamp-wrap {
+      position: absolute;
+      left: 440px;
+      top: 560px;
+      width: 1040px;
+      display: flex;
+      justify-content: center;
+      z-index: 5;
+    }
+    .s1-stamp {
+      background: var(--color-inset, #010409);
+      border: 3px solid var(--color-danger, #f85149);
+      border-radius: 14px;
+      padding: 28px 44px;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--color-danger, #f85149);
+      box-shadow: 0 28px 64px rgba(1, 4, 9, 0.9);
+      text-align: center;
+    }
+    .s1-wipe-curtain {
+      position: absolute;
+      left: 960px;
+      top: 0;
+      width: 16px;
+      height: 1080px;
+      margin-left: -8px;
+      background: var(--color-accent-fill, #1f6feb);
+      z-index: 10;
+    }
+  </style>
+
+  <div id="root" data-composition-id="collision" data-width="1920" data-height="1080">
+    <div class="s1-grid" data-layout-ignore="true"></div>
+
+    <div class="s1-stage">
+      <div class="s1-headline-slot">
+        <div id="s1-title-a-clip" class="clip" data-start="0" data-duration="1.8">
+          <h1 id="s1-title-a" class="s1-h1">
+            Two agents. <span class="s1-accent">Same file.</span>
+          </h1>
+        </div>
+
+        <div
+          id="s1-title-b-clip"
+          class="clip"
+          data-start="1.78"
+          data-duration="2.72"
+          data-layout-allow-overlap="true"
+        >
+          <h1 id="s1-title-b" class="s1-h1">
+            Claimed done <span class="s1-danger">without proof.</span>
+          </h1>
+        </div>
+      </div>
+
+      <div id="s1-lanes-clip" class="clip" data-start="0" data-duration="4.5">
+        <div id="s1-lanes" class="s1-lanes">
+          <div class="s1-lane">
+            <div>
+              <div class="s1-lane-top">
+                <span class="s1-agent-name">Claude Code</span>
+                <span class="s1-branch">feat/oauth-pkce</span>
+              </div>
+              <div class="s1-code-block">
+                <div>src/auth/session.ts</div>
+                <div class="s1-hit-line">verifySessionToken(token) → pkceVerified</div>
+              </div>
+            </div>
+            <div class="s1-lane-footer">
+              <span class="s1-branch">Task · #104</span>
+              <span class="s1-status-tag">OVERLAP</span>
+            </div>
+          </div>
+
+          <div class="s1-lane">
+            <div>
+              <div class="s1-lane-top">
+                <span class="s1-agent-name">Codex</span>
+                <span class="s1-branch">feat/session-rotation</span>
+              </div>
+              <div class="s1-code-block">
+                <div>src/auth/session.ts</div>
+                <div class="s1-hit-line">verifySessionToken(token, minEpoch)</div>
+              </div>
+            </div>
+            <div class="s1-lane-footer">
+              <span class="s1-branch">Task · #109</span>
+              <span class="s1-status-tag">OVERLAP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="s1-seam-clip"
+      class="clip"
+      data-start="0.7"
+      data-duration="3.8"
+      data-layout-allow-overlap="true"
+    >
+      <div id="s1-seam" class="s1-seam-line"></div>
+    </div>
+
+    <div
+      id="s1-stamp-clip"
+      class="clip"
+      data-start="1.92"
+      data-duration="2.58"
+      data-layout-allow-overlap="true"
+    >
+      <div id="s1-stamp-wrap" class="s1-stamp-wrap">
+        <div class="s1-stamp">HTTP 422 evidence_required · verifySessionToken()</div>
+      </div>
+    </div>
+
+    <div
+      id="s1-wipe-clip"
+      class="clip"
+      data-start="4.05"
+      data-duration="0.45"
+      data-layout-ignore="true"
+    >
+      <div id="s1-wipe" class="s1-wipe-curtain"></div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Title A arrives crisp at frame 0-0.25s, holds cleanly, then swaps cleanly before 1.8s
+    tl.fromTo(
+      '#s1-title-a',
+      { opacity: 0.4, filter: 'blur(6px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.22, ease: 'power4.out' },
+      0,
+    );
+    tl.fromTo(
+      '#s1-title-a',
+      { opacity: 1, filter: 'blur(0px)' },
+      {
+        opacity: 0,
+        filter: 'blur(8px)',
+        duration: 0.14,
+        ease: 'power3.in',
+        immediateRender: false,
+      },
+      1.64,
+    );
+    tl.fromTo(
+      '#s1-title-b',
+      { opacity: 0, filter: 'blur(8px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.2, ease: 'power4.out' },
+      1.78,
+    );
+    // Seam snaps vertically down the overlap boundary
+    tl.fromTo(
+      '#s1-seam',
+      { scaleY: 0, opacity: 0, transformOrigin: '50% 0%' },
+      { scaleY: 1, opacity: 1, duration: 0.26, ease: 'expo.out' },
+      0.7,
+    );
+    // 422 stamp slams in cleanly on damped overshoot before scene midpoint
+    tl.fromTo(
+      '#s1-stamp-wrap',
+      { scale: 1.16, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.22, ease: 'back.out(1.4)' },
+      1.92,
+    );
+    // Cobalt seam expands horizontally to launch Scene 2 cleanly
+    tl.fromTo(
+      '#s1-wipe',
+      { scaleX: 0, opacity: 0.9 },
+      { scaleX: 125, opacity: 1, duration: 0.42, ease: 'power2.inOut' },
+      4.05,
+    );
+    window.__timelines['collision'] = tl;
+  </script>
+</template>

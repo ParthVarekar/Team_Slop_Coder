@@ -1,0 +1,146 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Canvas Ground","default":"#0d1117"},
+    {"id":"color-surface","type":"color","label":"Panel Surface","default":"#161b22"},
+    {"id":"color-inset","type":"color","label":"Deep Inset","default":"#010409"},
+    {"id":"color-border","type":"color","label":"Hairline Border","default":"#30363d"},
+    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#e6edf3"},
+    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#8b949e"},
+    {"id":"color-accent","type":"color","label":"Cobalt Accent","default":"#4493f8"},
+    {"id":"color-accent-fill","type":"color","label":"Mark Cobalt","default":"#1f6feb"},
+    {"id":"color-pass","type":"color","label":"Pass Green","default":"#3fb950"},
+    {"id":"color-warn","type":"color","label":"Overlap Amber","default":"#d29922"},
+    {"id":"color-danger","type":"color","label":"Conflict Red","default":"#f85149"},
+    {"id":"font-display","type":"string","label":"Display Font","default":"Inter"},
+    {"id":"font-mono","type":"string","label":"Mono Font","default":"JetBrains Mono"},
+    {"id":"cta-command","type":"string","label":"CLI Command","default":"weft start"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --color-ground: #0d1117;
+        --color-surface: #161b22;
+        --color-inset: #010409;
+        --color-border: #30363d;
+        --color-ink: #e6edf3;
+        --color-muted: #8b949e;
+        --color-accent: #4493f8;
+        --color-accent-fill: #1f6feb;
+        --color-pass: #3fb950;
+        --color-warn: #d29922;
+        --color-danger: #f85149;
+        --font-display: 'Inter', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--color-ground);
+        color: var(--color-ink);
+        font-family: var(--font-display);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--color-ground);
+      }
+      #root-bg {
+        position: absolute;
+        inset: 0;
+        background: var(--color-ground);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="24"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div id="root-bg" data-layout-ignore="true"></div>
+
+      <div
+        id="collision"
+        data-composition-id="collision"
+        data-composition-src="compositions/01-collision.html"
+        data-start="0"
+        data-duration="4.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="control-plane"
+        data-composition-id="control-plane"
+        data-composition-src="compositions/02-control-plane.html"
+        data-start="4.5"
+        data-duration="5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="conflicts"
+        data-composition-id="conflicts"
+        data-composition-src="compositions/03-conflicts.html"
+        data-start="9.5"
+        data-duration="5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="verify-diff"
+        data-composition-id="verify-diff"
+        data-composition-src="compositions/04-verify-diff.html"
+        data-start="14.5"
+        data-duration="5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="payoff-end"
+        data-composition-id="payoff-end"
+        data-composition-src="compositions/05-payoff-end.html"
+        data-start="19.5"
+        data-duration="4.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+    </div>
+    <script>
+      window.__timelines['main'] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
