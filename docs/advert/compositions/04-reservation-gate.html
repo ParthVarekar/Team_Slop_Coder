@@ -1,0 +1,271 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #f7f8fa);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: var(--color-ink, #090b10);
+    }
+    .s04-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground, #f7f8fa);
+      background-image: radial-gradient(rgba(9, 11, 16, 0.08) 1.5px, transparent 1.5px);
+      background-size: 36px 36px;
+    }
+    .s04-dark-wash {
+      position: absolute;
+      inset: 0;
+      background: var(--color-dark, #090c14);
+    }
+    .s04-stage {
+      position: absolute;
+      inset: 0;
+      padding: 100px 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    .s04-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 20px;
+      white-space: nowrap;
+    }
+    .s04-h1 {
+      font-size: 72px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: var(--color-ink, #090b10);
+    }
+    .s04-h2 {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 76px;
+      color: var(--color-crimson, #e11d48);
+    }
+    .s04-card {
+      width: 1460px;
+      padding: 36px 40px;
+      border-radius: 30px;
+      background: #ffffff;
+      border: 2px solid #dfe4ee;
+      box-shadow: 0 32px 84px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .s04-lease-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 16px 24px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .s04-lease-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .s04-lock-pill {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #e6f7f0;
+      color: #065f46;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .s04-holder {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: var(--color-muted, #475569);
+    }
+    .s04-ttl-track {
+      width: 240px;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .s04-ttl-fill {
+      width: 100%;
+      height: 100%;
+      background: #10b981;
+      border-radius: 999px;
+    }
+    .s04-gate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .s04-hook-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 22px 26px;
+      border-radius: 20px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+    }
+    .s04-prov {
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 28px;
+      font-weight: 700;
+      flex: none;
+    }
+    .s04-cmd {
+      display: inline-block;
+      overflow: hidden;
+      white-space: nowrap;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 30px;
+      font-weight: 500;
+      color: var(--color-ink, #090b10);
+    }
+    .s04-shield {
+      padding: 22px 34px;
+      border-radius: 20px;
+      background: var(--color-crimson, #e11d48);
+      color: #ffffff;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 30px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex: none;
+    }
+    .s04-resp {
+      padding: 18px 26px;
+      border-radius: 16px;
+      background: #ffe4e6;
+      color: #9f1239;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 29px;
+      font-weight: 600;
+    }
+  </style>
+
+  <div id="root" data-composition-id="reservation-gate" data-width="1920" data-height="1080">
+    <div class="s04-bg" data-layout-ignore="true"></div>
+
+    <div id="s04-wash-clip" class="clip" data-start="4.05" data-duration="0.55">
+      <div class="s04-dark-wash" id="s04-wash" data-layout-ignore="true"></div>
+    </div>
+
+    <div
+      id="s04-main-clip"
+      class="clip"
+      data-start="0"
+      data-duration="4.55"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s04-stage" id="s04-stage">
+        <div class="s04-head" id="s04-head">
+          <span class="s04-h1">File reserved?</span>
+          <span class="s04-h2">Blocked before edit.</span>
+        </div>
+
+        <div class="s04-card" id="s04-card">
+          <div class="s04-lease-bar">
+            <div class="s04-lease-left">
+              <span class="s04-lock-pill">LOCKED · session.ts</span>
+              <span class="s04-holder">holder: Claude Code</span>
+            </div>
+            <div class="s04-ttl-track" data-layout-ignore="true">
+              <div class="s04-ttl-fill" id="s04-ttl"></div>
+            </div>
+          </div>
+
+          <div class="s04-gate-row">
+            <div class="s04-hook-box">
+              <span class="s04-prov">ANTIGRAVITY</span>
+              <span class="s04-cmd" id="s04-cmd"
+                >PreToolUse -&gt; edit_file("src/auth/session.ts")</span
+              >
+            </div>
+            <div class="s04-shield" id="s04-shield">DENY · RESERVED</div>
+          </div>
+
+          <div class="s04-resp" id="s04-resp">
+            {"decision": "deny", "holder": "feat/oauth-pkce"}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set('#s04-wash', { opacity: 0 });
+      gsap.set('#s04-head', { opacity: 0, filter: 'blur(8px)' });
+      gsap.set('#s04-card', { transformPerspective: 1400, scale: 0.9, rotateX: -8, opacity: 0 });
+      gsap.set('#s04-cmd', { clipPath: 'inset(0 86% 0 0)' });
+      gsap.set('#s04-shield', { scale: 0.72, opacity: 0 });
+      gsap.set('#s04-resp', { opacity: 0, y: 12 });
+
+      tl.to(
+        '#s04-head',
+        { opacity: 1, filter: 'blur(0px)', duration: 0.32, ease: 'expo.out' },
+        0.04,
+      );
+      tl.to(
+        '#s04-card',
+        { scale: 1, rotateX: 0, opacity: 1, duration: 0.5, ease: 'expo.out' },
+        0.08,
+      );
+      tl.fromTo(
+        '#s04-ttl',
+        { scaleX: 1, transformOrigin: 'left center' },
+        { scaleX: 0.62, duration: 3.6, ease: 'none' },
+        0.15,
+      );
+
+      tl.to(
+        '#s04-cmd',
+        { clipPath: 'inset(0 0% 0 0)', duration: 1.05, ease: 'power2.inOut' },
+        0.28,
+      );
+
+      tl.to(
+        '#s04-card',
+        { borderColor: '#E11D48', scale: 0.985, duration: 0.12, ease: 'power2.in' },
+        1.62,
+      );
+      tl.to('#s04-card', { scale: 1, duration: 0.24, ease: 'expo.out' }, 1.74);
+      tl.to('#s04-shield', { scale: 1, opacity: 1, duration: 0.3, ease: 'expo.out' }, 1.64);
+      tl.to('#s04-resp', { opacity: 1, y: 0, duration: 0.28, ease: 'expo.out' }, 1.82);
+
+      tl.to(
+        '#s04-stage',
+        {
+          transformPerspective: 1400,
+          rotateX: 24,
+          y: -180,
+          opacity: 0,
+          duration: 0.45,
+          ease: 'power3.in',
+        },
+        4.08,
+      );
+      tl.to('#s04-wash', { opacity: 1, duration: 0.42, ease: 'power2.inOut' }, 4.12);
+
+      window.__timelines['reservation-gate'] = tl;
+    })();
+  </script>
+</template>

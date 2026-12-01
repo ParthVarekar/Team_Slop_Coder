@@ -1,32 +1,33 @@
-# Weft Launch Advert — Storylines
+# Team SlopCoder — Storylines (Original v3)
 
-## Option A (Selected — Recommended): Parallel Agents Colliding -> One Coherent Control Plane
+Motion craft drawn from high-fps study of `WhatsApp Video 2026-11-24 at 12.55.16 PM.mp4`
+(3D oblique UI sweeps, living SVG & counter visualizations, arc cursor trajectories, I-beam code
+selection, render-time motion blur, architectural light/dark rhythm, and causal transitions), with
+100% original visual identity and narrative for **Team SlopCoder**.
 
-- **Device & Form:** `Life before and after` + `Object-to-object chain`
-- **What the viewer sees & feels:** Opens inside an engineering workspace where two coding agents (`claude-code` and `codex`) edit the exact same function (`verifySessionToken` in `src/auth/session.ts`) simultaneously without visibility, culminating in a merge collision and an unverified `HTTP 422 evidence_required` failure. The failure seam parts into Weft's live Mission Control interface (`#0d1117` dark canvas, `#1f6feb` cobalt focus), stepping through live hook streaming, non-mutating `git merge-tree` + L1/L2 symbol overlap catching, evidence-gated validation + Split diff, and CAS merge health before landing on the `WEFT` mark and `weft start` CTA.
-- **First 2 seconds (frame 0 non-black):** Split dual-agent tracks over dark slate grid editing `src/auth/session.ts`, colliding on line 11 with amber/red overlap seam and `72px` word-blur title `"Two agents. Same file. Blind merge."`
-- **Beats:** `Hook (0-2.4s) -> Tension 422/conflict (2.4-4.5s) -> Reveal control plane (4.5-9.5s) -> Conflict & Symbol overlap proof (9.5-14.5s) -> Validation & Split diff proof (14.5-19.5s) -> Payoff & End card (19.5-24.0s)`
-- **Look:** Extracted verbatim from `apps/ui/src/index.css` & `apps/ui/index.html`: `#0d1117` ground, `#161b22` panels, `#30363d` structural rules, `#e6edf3` ink, `#1f6feb` / `#4493f8` cobalt accent, `#3fb950` pass, `#d29922` overlap warn, `#f85149` block; `Inter` display + `JetBrains Mono` terminal/diff typography.
-- **Sound:** Purposefully silent — authored to autoplay muted as an inline animated GIF (`docs/media/weft-hero.gif`) at the top of `README.md`, paired with a lossless/high-bitrate MP4 (`docs/media/weft-advert.mp4`).
+## A — Stop shipping parallel slop (SELECTED, built)
 
----
+Device: _Life before and after_ + _The object is the explanation_. One concrete codebase conflict
+(`verifySessionToken` in `src/auth/session.ts`) runs from blind multi-agent slop through 3D
+coordination, hard-blocked file leases, AST symbol graph detection, and verified ship.
 
-## Option B: One Task's Journey Across Tools
+- **First 2 s (frame 0 sharp):** `"Five agents."` (`148 px`) + `"One repo."` (`#4338CA` italic) on
+  Studio Alabaster `#F7F8FA` dot grid, unfolding straight into 3D oblique dual-IDE editors.
+- **Beats (32 s):** `Slop chaos 3D (0–4.6s)` → `Tangled-to-parallel weave & Team SlopCoder mark (4.6–8.8s)`
+  → `3D oblique living dashboard & 0.62 ms sparkline (8.8–14.2s)` → `Macro sync reservation gate (14.2–18.8s)`
+  → `Dark AST symbol overlap graph (18.8–23.6s)` → `Live verification run & 3D screen fan (23.6–28.2s)`
+  → `Team SlopCoder end card + $ weft start (28.2–32.0s)`.
+- **Look:** Original Studio Alabaster `#F7F8FA` + Deep Graphite `#090C14` world alternation with
+  Verified Emerald (`#047857` / `#10B981`), Electric Indigo (`#4338CA` / `#4F46E5`), and Signal
+  Crimson (`#E11D48`). `Outfit` + italic `Playfair Display` + `JetBrains Mono`.
+- **Sound:** Purposefully silent (README muted-autoplay hero GIF + no HeyGen catalog sign-in).
 
-- **Device & Form:** `One object across apps` + `One continuous take`
-- **What the viewer sees & feels:** Follows a single task (`Rotate OAuth PKCE`) from CLI `weft repo add`, through isolated worktree checkout, symbol indexing, validation run, and CAS push to origin.
-- **First 2 seconds:** CLI prompt creating task & provisioning worktree in `JetBrains Mono`.
-- **Beats:** `Create -> Isolate -> Validate -> Merge -> End card (22s)`
-- **Look:** Monospace terminal chrome morphing cleanly into dark Mission Control panels.
-- **Sound:** Silent muted-autoplay feed (no external voice/music).
+## B — Every hook in 620 microseconds
 
----
+Device: _A number lands_ + _One continuous take_. Follows a single `PreToolUse` stdin payload into
+the local daemon (`0.62 ms` SQLite WAL commit), pulsing outward into UI cards.
 
-## Option C: Verified Numbers Land
+## C — Merge queue under load
 
-- **Device & Form:** `Type carries the argument` + `Cut on the beat`
-- **What the viewer sees & feels:** Fast kinetic typography driven by measured engineering proof (`0.73ms` ingest, `116.5 KB` gzip UI, `85` test files / `985` tests, `0` double claims), punching into the matching real UI view after each metric.
-- **First 2 seconds:** `0.73ms` giant display numeral snapping into the live Stream event row.
-- **Beats:** `Ingest latency -> UI bundle footprint -> Concurrency & CAS -> Validation gate -> End card (20s)`
-- **Look:** High-contrast `#010409` editorial slabs with `#4493f8` metric accents and hairline rules.
-- **Sound:** Silent muted-autoplay feed (visual cuts carry pacing without audio).
+Device: _The machine_ + _Cut on the beat_. Shows 6 provider adapters pushing parallel branches
+through non-mutating `git merge-tree` and CAS lease locks.

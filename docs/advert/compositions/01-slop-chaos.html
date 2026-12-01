@@ -1,0 +1,393 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #f7f8fa);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: var(--color-ink, #090b10);
+    }
+    .s01-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground, #f7f8fa);
+      background-image: radial-gradient(rgba(9, 11, 16, 0.085) 1.5px, transparent 1.5px);
+      background-size: 36px 36px;
+    }
+    .s01-topbar {
+      position: absolute;
+      top: 64px;
+      left: 140px;
+      right: 140px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--color-muted, #475569);
+    }
+    .s01-hero-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .s01-hero-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 26px;
+      white-space: nowrap;
+      font-size: 148px;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      color: var(--color-ink, #090b10);
+    }
+    .s01-lt {
+      display: inline-block;
+    }
+    .s01-repo-italic {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 154px;
+      color: var(--color-indigo, #4338ca);
+    }
+    .s01-ide-title {
+      position: absolute;
+      top: 140px;
+      left: 140px;
+      right: 140px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 20px;
+      white-space: nowrap;
+    }
+    .s01-ide-t1 {
+      font-size: 74px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: var(--color-ink, #090b10);
+    }
+    .s01-ide-t2 {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 78px;
+      color: var(--color-crimson, #e11d48);
+    }
+    .s01-rig {
+      position: absolute;
+      top: 280px;
+      left: 0;
+      right: 0;
+      height: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    .s01-editor {
+      width: 720px;
+      padding: 34px 36px;
+      border-radius: 28px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 32px 84px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .s01-ed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .s01-agent {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--color-ink, #090b10);
+    }
+    .s01-br {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 500;
+      padding: 8px 18px;
+      border-radius: 12px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .s01-file {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: var(--color-muted, #475569);
+    }
+    .s01-code {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 22px 24px;
+      border-radius: 20px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      line-height: 1.35;
+    }
+    .s01-line {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .s01-ln {
+      color: var(--color-muted, #475569);
+      min-width: 34px;
+      z-index: 2;
+    }
+    .s01-code-txt {
+      position: relative;
+      z-index: 2;
+    }
+    .s01-sel-indigo {
+      position: absolute;
+      left: 62px;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 8px;
+      background: rgba(79, 70, 229, 0.16);
+      border-right: 3px solid #4338ca;
+      z-index: 1;
+    }
+    .s01-sel-crimson {
+      position: absolute;
+      left: 62px;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 8px;
+      background: rgba(225, 29, 72, 0.2);
+      border-right: 3px solid #e11d48;
+      z-index: 1;
+    }
+    .s01-pill-row {
+      position: absolute;
+      top: 830px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .s01-pill {
+      padding: 18px 42px;
+      border-radius: 999px;
+      background: var(--color-crimson, #e11d48);
+      color: #ffffff;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 24px 60px rgba(225, 29, 72, 0.34);
+    }
+    .s01-portal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 999px;
+      background: var(--color-dark, #090c14);
+    }
+  </style>
+
+  <div id="root" data-composition-id="slop-chaos" data-width="1920" data-height="1080">
+    <div class="s01-bg" data-layout-ignore="true"></div>
+
+    <div id="s01-top-clip" class="clip" data-start="0" data-duration="4.25">
+      <div class="s01-topbar" id="s01-topbar">
+        <span>TEAM SLOPCODER</span>
+        <span>MULTI-AGENT CONTROL PLANE</span>
+      </div>
+    </div>
+
+    <div id="s01-hero-clip" class="clip" data-start="0" data-duration="1.5">
+      <div class="s01-hero-stage" id="s01-hero-stage">
+        <div class="s01-hero-line" id="s01-line1">
+          <span class="s01-lt">Five</span>
+          <span class="s01-lt">agents.</span>
+        </div>
+        <div class="s01-hero-line" id="s01-line2">
+          <span>One</span>
+          <span class="s01-repo-italic">repo.</span>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="s01-ide-clip"
+      class="clip"
+      data-start="1.4"
+      data-duration="2.9"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s01-ide-title" id="s01-ide-title">
+        <span class="s01-ide-t1">Zero</span>
+        <span class="s01-ide-t2">coordination.</span>
+      </div>
+
+      <div class="s01-rig" id="s01-rig">
+        <div class="s01-editor" id="s01-ed-left">
+          <div class="s01-ed-head">
+            <span class="s01-agent">Claude Code</span>
+            <span class="s01-br">feat/oauth-pkce</span>
+          </div>
+          <div class="s01-file">src/auth/session.ts</div>
+          <div class="s01-code">
+            <div class="s01-line">
+              <span class="s01-ln">10</span><span class="s01-code-txt">export async function</span>
+            </div>
+            <div class="s01-line" id="s01-hit-left">
+              <div class="s01-sel-indigo" id="s01-sel-l" data-layout-ignore="true"></div>
+              <span class="s01-ln">11</span>
+              <span class="s01-code-txt">verifySessionToken(t, pkce)</span>
+            </div>
+            <div class="s01-line">
+              <span class="s01-ln">12</span
+              ><span class="s01-code-txt"> return verifyPkce(t, pkce);</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="s01-editor" id="s01-ed-right">
+          <div class="s01-ed-head">
+            <span class="s01-agent">Antigravity</span>
+            <span class="s01-br">feat/session-rotation</span>
+          </div>
+          <div class="s01-file">src/auth/session.ts</div>
+          <div class="s01-code">
+            <div class="s01-line">
+              <span class="s01-ln">10</span><span class="s01-code-txt">export async function</span>
+            </div>
+            <div class="s01-line" id="s01-hit-right">
+              <div class="s01-sel-crimson" id="s01-sel-r" data-layout-ignore="true"></div>
+              <span class="s01-ln">11</span>
+              <span class="s01-code-txt">verifySessionToken(t, epoch)</span>
+            </div>
+            <div class="s01-line">
+              <span class="s01-ln">12</span
+              ><span class="s01-code-txt"> return checkEpoch(t, epoch);</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s01-pill-row">
+        <div class="s01-pill" id="s01-pill">2 AGENTS · 1 CONFLICT</div>
+      </div>
+    </div>
+
+    <div
+      id="s01-portal-clip"
+      class="clip"
+      data-start="4.05"
+      data-duration="0.55"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s01-portal" id="s01-portal" data-layout-ignore="true"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set('.s01-lt', { y: 0, opacity: 1 });
+      gsap.set('#s01-line2', { y: 32, opacity: 0 });
+      gsap.set('#s01-ide-title', { opacity: 0, filter: 'blur(8px)' });
+      gsap.set('#s01-ed-left', {
+        transformPerspective: 1400,
+        rotateY: 22,
+        scale: 0.88,
+        x: -90,
+        opacity: 0,
+      });
+      gsap.set('#s01-ed-right', {
+        transformPerspective: 1400,
+        rotateY: -22,
+        scale: 0.88,
+        x: 90,
+        opacity: 0,
+      });
+      gsap.set('#s01-sel-l', { width: 0 });
+      gsap.set('#s01-sel-r', { width: 0 });
+      gsap.set('#s01-pill', { scale: 0.72, opacity: 0 });
+      gsap.set('#s01-portal', { scale: 0.05, opacity: 0 });
+
+      tl.fromTo(
+        '.s01-lt',
+        { y: (i) => (i === 0 ? -24 : 24) },
+        { y: 0, duration: 0.55, stagger: 0.08, ease: 'expo.out' },
+        0,
+      );
+      tl.fromTo(
+        '#s01-line2',
+        { y: 32, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.52, ease: 'expo.out' },
+        0.22,
+      );
+      tl.to(
+        '#s01-hero-stage',
+        { opacity: 0, filter: 'blur(8px)', scale: 0.94, duration: 0.22, ease: 'power3.in' },
+        1.24,
+      );
+
+      tl.to(
+        '#s01-ide-title',
+        { opacity: 1, filter: 'blur(0px)', duration: 0.35, ease: 'expo.out' },
+        1.42,
+      );
+      tl.to(
+        '#s01-ed-left',
+        { rotateY: 5, scale: 1, x: 0, opacity: 1, duration: 0.65, ease: 'expo.out' },
+        1.45,
+      );
+      tl.to(
+        '#s01-ed-right',
+        { rotateY: -5, scale: 1, x: 0, opacity: 1, duration: 0.65, ease: 'expo.out' },
+        1.52,
+      );
+
+      tl.to('#s01-sel-l', { width: 500, duration: 0.55, ease: 'power2.inOut' }, 2.0);
+      tl.to('#s01-sel-r', { width: 500, duration: 0.48, ease: 'power2.inOut' }, 2.25);
+      tl.to(
+        '#s01-hit-left, #s01-hit-right',
+        { backgroundColor: '#ffe4e6', duration: 0.16, ease: 'power2.out' },
+        2.62,
+      );
+      tl.to('#s01-pill', { scale: 1, opacity: 1, duration: 0.28, ease: 'expo.out' }, 2.65);
+
+      tl.to(
+        ['#s01-topbar', '#s01-ide-title', '#s01-rig', '#s01-pill'],
+        { opacity: 0, duration: 0.18, ease: 'power2.in' },
+        4.02,
+      );
+      tl.to('#s01-portal', { scale: 1.5, opacity: 1, duration: 0.16, ease: 'expo.out' }, 4.05);
+      tl.to('#s01-portal', { scale: 26, duration: 0.38, ease: 'power3.in' }, 4.21);
+
+      window.__timelines['slop-chaos'] = tl;
+    })();
+  </script>
+</template>

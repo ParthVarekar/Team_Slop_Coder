@@ -2,19 +2,17 @@
 <html
   lang="en"
   data-composition-variables='[
-    {"id":"color-ground","type":"color","label":"Canvas Ground","default":"#0d1117"},
-    {"id":"color-surface","type":"color","label":"Panel Surface","default":"#161b22"},
-    {"id":"color-inset","type":"color","label":"Deep Inset","default":"#010409"},
-    {"id":"color-border","type":"color","label":"Hairline Border","default":"#30363d"},
-    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#e6edf3"},
-    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#8b949e"},
-    {"id":"color-accent","type":"color","label":"Cobalt Accent","default":"#4493f8"},
-    {"id":"color-accent-fill","type":"color","label":"Mark Cobalt","default":"#1f6feb"},
-    {"id":"color-pass","type":"color","label":"Pass Green","default":"#3fb950"},
-    {"id":"color-warn","type":"color","label":"Overlap Amber","default":"#d29922"},
-    {"id":"color-danger","type":"color","label":"Conflict Red","default":"#f85149"},
-    {"id":"font-display","type":"string","label":"Display Font","default":"Inter"},
+    {"id":"color-ground","type":"color","label":"Alabaster Ground","default":"#F7F8FA"},
+    {"id":"color-dark","type":"color","label":"Graphite Ground","default":"#090C14"},
+    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#090B10"},
+    {"id":"color-muted","type":"color","label":"Muted Ink","default":"#475569"},
+    {"id":"color-emerald","type":"color","label":"Verified Emerald","default":"#047857"},
+    {"id":"color-indigo","type":"color","label":"Electric Indigo","default":"#4338CA"},
+    {"id":"color-crimson","type":"color","label":"Signal Crimson","default":"#E11D48"},
+    {"id":"font-display","type":"string","label":"Display Font","default":"Outfit"},
+    {"id":"font-serif","type":"string","label":"Serif Accent Font","default":"Playfair Display"},
     {"id":"font-mono","type":"string","label":"Mono Font","default":"JetBrains Mono"},
+    {"id":"brand-name","type":"string","label":"Product Name","default":"Team SlopCoder"},
     {"id":"cta-command","type":"string","label":"CLI Command","default":"weft start"}
   ]'
 >
@@ -24,18 +22,15 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       :root {
-        --color-ground: #0d1117;
-        --color-surface: #161b22;
-        --color-inset: #010409;
-        --color-border: #30363d;
-        --color-ink: #e6edf3;
-        --color-muted: #8b949e;
-        --color-accent: #4493f8;
-        --color-accent-fill: #1f6feb;
-        --color-pass: #3fb950;
-        --color-warn: #d29922;
-        --color-danger: #f85149;
-        --font-display: 'Inter', sans-serif;
+        --color-ground: #f7f8fa;
+        --color-dark: #090c14;
+        --color-ink: #090b10;
+        --color-muted: #475569;
+        --color-emerald: #047857;
+        --color-indigo: #4338ca;
+        --color-crimson: #e11d48;
+        --font-display: 'Outfit', sans-serif;
+        --font-serif: 'Playfair Display', serif;
         --font-mono: 'JetBrains Mono', monospace;
       }
       * {
@@ -72,19 +67,21 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="24"
+      data-duration="32"
       data-width="1920"
       data-height="1080"
       data-fps="30"
+      data-motion-blur="on"
+      data-motion-blur-shutter="180"
     >
       <div id="root-bg" data-layout-ignore="true"></div>
 
       <div
-        id="collision"
-        data-composition-id="collision"
-        data-composition-src="compositions/01-collision.html"
+        id="slop-chaos"
+        data-composition-id="slop-chaos"
+        data-composition-src="compositions/01-slop-chaos.html"
         data-start="0"
-        data-duration="4.5"
+        data-duration="4.6"
         data-track-index="0"
         data-track-kind="graphics"
         data-width="1920"
@@ -92,11 +89,11 @@
       ></div>
 
       <div
-        id="control-plane"
-        data-composition-id="control-plane"
-        data-composition-src="compositions/02-control-plane.html"
-        data-start="4.5"
-        data-duration="5"
+        id="brand-turn"
+        data-composition-id="brand-turn"
+        data-composition-src="compositions/02-brand-turn.html"
+        data-start="4.6"
+        data-duration="4.2"
         data-track-index="0"
         data-track-kind="graphics"
         data-width="1920"
@@ -104,11 +101,11 @@
       ></div>
 
       <div
-        id="conflicts"
-        data-composition-id="conflicts"
-        data-composition-src="compositions/03-conflicts.html"
-        data-start="9.5"
-        data-duration="5"
+        id="live-stream-3d"
+        data-composition-id="live-stream-3d"
+        data-composition-src="compositions/03-live-stream-3d.html"
+        data-start="8.8"
+        data-duration="5.4"
         data-track-index="0"
         data-track-kind="graphics"
         data-width="1920"
@@ -116,11 +113,11 @@
       ></div>
 
       <div
-        id="verify-diff"
-        data-composition-id="verify-diff"
-        data-composition-src="compositions/04-verify-diff.html"
-        data-start="14.5"
-        data-duration="5"
+        id="reservation-gate"
+        data-composition-id="reservation-gate"
+        data-composition-src="compositions/04-reservation-gate.html"
+        data-start="14.2"
+        data-duration="4.6"
         data-track-index="0"
         data-track-kind="graphics"
         data-width="1920"
@@ -128,11 +125,35 @@
       ></div>
 
       <div
-        id="payoff-end"
-        data-composition-id="payoff-end"
-        data-composition-src="compositions/05-payoff-end.html"
-        data-start="19.5"
-        data-duration="4.5"
+        id="ast-overlap"
+        data-composition-id="ast-overlap"
+        data-composition-src="compositions/05-ast-overlap.html"
+        data-start="18.8"
+        data-duration="4.8"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="verified-ship"
+        data-composition-id="verified-ship"
+        data-composition-src="compositions/06-verified-ship.html"
+        data-start="23.6"
+        data-duration="4.6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="endcard"
+        data-composition-id="endcard"
+        data-composition-src="compositions/07-endcard.html"
+        data-start="28.2"
+        data-duration="3.8"
         data-track-index="0"
         data-track-kind="graphics"
         data-width="1920"

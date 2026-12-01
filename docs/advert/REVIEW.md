@@ -1,28 +1,21 @@
-# Weft Launch Advert Review (`REVIEW.md`)
+# Review — Team SlopCoder Launch Advert (v3, Original)
 
-## Creative Calls & Storylines Not Built
+## Creative Direction & Reference Separation
 
-- **Built (`Option A`):** Dual-agent conflict & unverified-done failure opening (`src/auth/session.ts` edited concurrently by `Claude Code` and `Codex`) -> cobalt seam wipe into real Weft **Mission Control** UI (`ui-stream.png`, `ui-conflicts.png`, `ui-validation.png`, `ui-changes.png`) -> tactile cursor click & `WEFT` wordmark end card.
-- **Not built:** `Option B` (single task `weft repo add` continuous take) and `Option C` (metric-first kinetic typography) remain documented in `STORYLINES.md`.
-- **Palette & Typography:** Strictly sourced from `apps/ui/src/index.css` (`#0d1117` canvas, `#161b22` surfaces, `#30363d` hairlines, `#e6edf3` ink, `#1f6feb`/`#4493f8` cobalt accent, `#3fb950` pass, `#d29922` overlap warn, `#f85149` conflict red) and `apps/ui/index.html` favicon mark (`W`), paired with bundled `Inter` and `JetBrains Mono` faces.
+- **Original identity built for `Team SlopCoder`** (real CLI `$ weft start` shown on the end card so viewers can run the repository directly).
+- Studied `WhatsApp Video 2026-11-24 at 12.55.16 PM.mp4` at 10–12 fps across 3D UI sweeps, camera arcs, and living code/data interactions, taking **only motion-design grammar** (`transformPerspective` 3D sweeps, I-beam selection bars, Bezier SVG path draws, numeric counters, click-driven causal camera cuts, and render-time velocity motion blur). Rejected and omitted all visual motifs from the reference (no dual-rim lens ring, no sunset-peach gradient, no lime arrow button, no `Showreel` clone).
+- Built **Storyline A ("Stop shipping parallel slop")** across 7 acts (`32.0 s`, `1920×1080`, `30 fps`, Studio Alabaster `#F7F8FA` & Deep Graphite `#090C14` with Verified Emerald, Electric Indigo, and Signal Crimson). Storylines B and C remain saved in `STORYLINES.md`.
 
-## Verification & Inspection
+## Measured vs Visually Checked
 
-- **Measured (`hyperframes check --json`):**
-  - `lint`: 0 errors, 0 warnings across 6 files
-  - `runtime`: 0 errors, 0 warnings
-  - `layout`: 0 errors, 0 warnings, 0 info findings across 9 full-range samples
-  - `contrast`: 32 / 32 checked text contrast assertions passed
-- **Visually inspected (`hyperframes snapshot --review`):**
-  - Reviewed `review-beats.jpg` (10 beat frames across all 5 scenes), `review-phone.jpg` (360 px legibility check), and all 4 cut strips (`review-seam-01.jpg` through `review-seam-04.jpg`).
-  - Iteration 1 caught blank seam frames at `9.5s`, `14.5s`, and `19.5s` plus a late Split Diff wipe (`16.9s`); tightened transition overlaps and timings so Iteration 2 verified zero empty frames at every seam and clear Validation -> Split Diff separation across `14.5s -> 19.5s`.
-- **Not verified:** Audio playback (delivered intentionally silent; no external audio track mixed).
-
-## Kept Craft Warnings & Rationale
-
-- `film_silent` (`warning`): Kept intentionally — this video targets muted inline autoplay in `README.md` (`weft-hero.gif` + optional `weft-advert.mp4`), with no HeyGen authentication configured in the environment. Adding music/SFX later only requires dropping an `<audio id="bgm">` track into `index.html`.
-- `#s3-focus-wrap` (`data-hold="true"`): Intentional reading hold (`~2.7s`) so viewers can read the enlarged `verifySessionToken()` L1/L2 AST symbol overlap callout before advancing to Validation.
+- **`hyperframes check --json` (revision `af6ecf0a` + final Prettier pass):** `ok: true`, `0` lint errors/warnings (8 files), `0` runtime errors, `0` layout errors/warnings, `40/40` WCAG AA contrast checks passed, and `0` readability/dead-stretch warnings (`film_silent` only).
+- **Dense motion & review sheets (`snapshot --review` + `snapshot --range`):** Inspected all 14 beat frames, 360 px phone sheet, 6 cut seams, and 8-frame dense motion strips across both the 3D oblique dashboard sweep (`9–12 s`) and AST Bezier path convergence (`19.3–21.0 s`). Fixed `03-live-stream-3d.html` entry fade contrast warnings, adjusted `01-slop-chaos` / `02-brand-turn` timing floors, rerouted `05-ast-overlap` SVG Bezier curves clearly outside node edges, and separated `06-verified-ship` Phase A exit from Phase B entrance (`t=25.9 s`).
+- **Audio:** **measured as silent (`film_silent`), not heard.** Intentionally silent for muted README GIF autoplay and because HeyGen sign-in is not configured (`! npx hyperframes auth login` enables catalog music + UI SFX).
 
 ## Weakest Shot & Future Iteration
 
-- `02-control-plane.html` (`6.6s -> 9.4s`): Currently pans smoothly over `ui-stream.png`; with more time, reconstructing an interactive live-expanding grouped event row or live cursor hover inside the Inspector would add deeper micro-interaction detail inside the real UI chrome.
+- **`06-verified-ship.html` (Phase B, `25.6–28.2 s`)**: the 3D fan of 5 Mission Control screenshots could hold 0.4 s longer or feature a direct cursor hover highlights over one of the live UI panes.
+
+## Warnings Kept Intentionally
+
+- `craft: film_silent` (`index.html`): intentional for muted README auto-play and unauthenticated HeyGen status.

@@ -1,0 +1,436 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #f7f8fa);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: var(--color-ink, #090b10);
+    }
+    .s06-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground, #f7f8fa);
+      background-image: radial-gradient(rgba(9, 11, 16, 0.08) 1.5px, transparent 1.5px);
+      background-size: 36px 36px;
+    }
+    .s06-stage {
+      position: absolute;
+      inset: 0;
+      padding: 96px 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+    }
+    .s06-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 20px;
+      white-space: nowrap;
+    }
+    .s06-h1 {
+      font-size: 72px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: var(--color-ink, #090b10);
+    }
+    .s06-h2 {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 76px;
+      color: var(--color-emerald, #047857);
+    }
+    .s06-card {
+      width: 1400px;
+      padding: 32px 36px;
+      border-radius: 30px;
+      background: #ffffff;
+      border: 1.5px solid #dfe4ee;
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .s06-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .s06-card-title {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--color-ink, #090b10);
+    }
+    .s06-run-btn {
+      padding: 14px 28px;
+      border-radius: 16px;
+      background: #4338ca;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 600;
+    }
+    .s06-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .s06-check-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 24px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .s06-row-top {
+      display: grid;
+      grid-template-columns: 280px 1fr 190px;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 29px;
+    }
+    .s06-cname {
+      font-weight: 700;
+      color: var(--color-ink, #090b10);
+    }
+    .s06-cmeta {
+      color: var(--color-muted, #475569);
+    }
+    .s06-pill {
+      justify-self: end;
+      padding: 6px 20px;
+      border-radius: 999px;
+      background: #e6f7f0;
+      color: #065f46;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .s06-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .s06-bar-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: #10b981;
+    }
+    .s06-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 88px;
+      height: 88px;
+      pointer-events: none;
+      filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.25));
+    }
+    .s06-cursor svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .s06-fan-stage {
+      position: absolute;
+      inset: 0;
+    }
+    .s06-shot {
+      position: absolute;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0d1117;
+      border: 2px solid rgba(15, 23, 42, 0.22);
+      box-shadow: 0 32px 72px rgba(15, 23, 42, 0.18);
+    }
+    .s06-shot img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .s06-s1 {
+      left: 44px;
+      top: 48px;
+      width: 600px;
+      height: 375px;
+    }
+    .s06-s2 {
+      right: 44px;
+      top: 48px;
+      width: 600px;
+      height: 375px;
+    }
+    .s06-s3 {
+      left: 72px;
+      bottom: 44px;
+      width: 560px;
+      height: 350px;
+    }
+    .s06-s4 {
+      right: 72px;
+      bottom: 44px;
+      width: 560px;
+      height: 350px;
+    }
+    .s06-s5 {
+      left: 690px;
+      top: 28px;
+      width: 540px;
+      height: 290px;
+    }
+    .s06-center-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .s06-center-pill {
+      padding: 46px 76px;
+      border-radius: 34px;
+      background: #ffffff;
+      border: 1.5px solid #dfe4ee;
+      box-shadow: 0 30px 84px rgba(15, 23, 42, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .s06-cp-row {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      white-space: nowrap;
+    }
+    .s06-cp-a {
+      font-size: 74px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--color-ink, #090b10);
+    }
+    .s06-cp-b {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 78px;
+      color: var(--color-emerald, #047857);
+    }
+    .s06-cp-sub {
+      font-size: 30px;
+      color: var(--color-muted, #475569);
+    }
+  </style>
+
+  <div id="root" data-composition-id="verified-ship" data-width="1920" data-height="1080">
+    <div class="s06-bg" data-layout-ignore="true"></div>
+
+    <div
+      id="s06-a-clip"
+      class="clip"
+      data-start="0"
+      data-duration="2.0"
+      data-layout-allow-overlap="true"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s06-stage" id="s06-a-stage">
+        <div class="s06-head">
+          <span class="s06-h1">Done means</span>
+          <span class="s06-h2">proven.</span>
+        </div>
+
+        <div class="s06-card" id="s06-card">
+          <div class="s06-card-head">
+            <span class="s06-card-title">Validation Evidence</span>
+            <div class="s06-run-btn" id="s06-btn">Run validation</div>
+          </div>
+
+          <div class="s06-checks">
+            <div class="s06-check-row">
+              <div class="s06-row-top">
+                <span class="s06-cname">unit-tests</span>
+                <span class="s06-cmeta">87 files · <span id="s06-tests">997</span> passed</span>
+                <span class="s06-pill s06-p">PASS</span>
+              </div>
+              <div class="s06-bar-track" data-layout-ignore="true">
+                <div class="s06-bar-fill s06-bar"></div>
+              </div>
+            </div>
+
+            <div class="s06-check-row">
+              <div class="s06-row-top">
+                <span class="s06-cname">typecheck</span>
+                <span class="s06-cmeta">strict: true · 0 errors</span>
+                <span class="s06-pill s06-p">PASS</span>
+              </div>
+              <div class="s06-bar-track" data-layout-ignore="true">
+                <div class="s06-bar-fill s06-bar"></div>
+              </div>
+            </div>
+
+            <div class="s06-check-row">
+              <div class="s06-row-top">
+                <span class="s06-cname">contract-gate</span>
+                <span class="s06-cmeta">TIA · independent</span>
+                <span class="s06-pill s06-p">VERIFIED</span>
+              </div>
+              <div class="s06-bar-track" data-layout-ignore="true">
+                <div class="s06-bar-fill s06-bar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s06-cursor" id="s06-cursor" data-layout-ignore="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"
+            fill="#FFFFFF"
+            stroke="#090B10"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <div
+      id="s06-b-clip"
+      class="clip"
+      data-start="2.02"
+      data-duration="2.58"
+      data-layout-allow-overlap="true"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s06-fan-stage" id="s06-fan">
+        <div class="s06-shot s06-s5" data-layout-ignore="true">
+          <img src="assets/ui-merge-health.png" alt="Team SlopCoder Merge and Health" />
+        </div>
+        <div class="s06-shot s06-s1" data-layout-ignore="true">
+          <img src="assets/ui-stream.png" alt="Team SlopCoder Stream" />
+        </div>
+        <div class="s06-shot s06-s2" data-layout-ignore="true">
+          <img src="assets/ui-conflicts.png" alt="Team SlopCoder Conflicts" />
+        </div>
+        <div class="s06-shot s06-s3" data-layout-ignore="true">
+          <img src="assets/ui-changes.png" alt="Team SlopCoder Changes" />
+        </div>
+        <div class="s06-shot s06-s4" data-layout-ignore="true">
+          <img src="assets/ui-validation.png" alt="Team SlopCoder Validation" />
+        </div>
+      </div>
+
+      <div class="s06-center-wrap">
+        <div class="s06-center-pill" id="s06-center-pill">
+          <div class="s06-cp-row">
+            <span class="s06-cp-a">Zero guesswork.</span>
+            <span class="s06-cp-b">Clean merges.</span>
+          </div>
+          <div class="s06-cp-sub">Local-first · Open source</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const countProxy = { t: 0 };
+      const countEl = document.getElementById('s06-tests');
+
+      gsap.set('#s06-a-stage', { opacity: 0, scale: 0.94 });
+      gsap.set('.s06-bar', { scaleX: 0, transformOrigin: 'left center' });
+      gsap.set('.s06-p', { scale: 0.72, opacity: 0 });
+      gsap.set('#s06-cursor', { x: 1700, y: 1120, scale: 1 });
+      gsap.set('.s06-s1', {
+        transformPerspective: 1500,
+        rotateY: 16,
+        x: -240,
+        y: -120,
+        opacity: 0,
+      });
+      gsap.set('.s06-s2', {
+        transformPerspective: 1500,
+        rotateY: -16,
+        x: 240,
+        y: -120,
+        opacity: 0,
+      });
+      gsap.set('.s06-s3', { transformPerspective: 1500, rotateY: 14, x: -220, y: 120, opacity: 0 });
+      gsap.set('.s06-s4', { transformPerspective: 1500, rotateY: -14, x: 220, y: 120, opacity: 0 });
+      gsap.set('.s06-s5', { transformPerspective: 1500, rotateX: -12, y: -180, opacity: 0 });
+      gsap.set('#s06-center-pill', { scale: 0.84, opacity: 0 });
+
+      tl.to('#s06-a-stage', { opacity: 1, scale: 1, duration: 0.36, ease: 'expo.out' }, 0);
+      tl.to('#s06-cursor', { x: 1475, y: 315, duration: 0.45, ease: 'expo.out' }, 0.14);
+      tl.to('#s06-cursor', { scale: 0.86, duration: 0.08, ease: 'power2.in' }, 0.6);
+      tl.to('#s06-btn', { backgroundColor: '#047857', duration: 0.18, ease: 'power2.out' }, 0.66);
+      tl.to('#s06-cursor', { scale: 1, y: 1120, duration: 0.36, ease: 'power2.in' }, 0.72);
+
+      tl.to('.s06-bar', { scaleX: 1, duration: 0.55, stagger: 0.1, ease: 'expo.out' }, 0.68);
+      tl.to(
+        countProxy,
+        {
+          t: 997,
+          duration: 0.72,
+          ease: 'power2.out',
+          onUpdate: function () {
+            if (countEl) countEl.textContent = String(Math.round(countProxy.t));
+          },
+        },
+        0.68,
+      );
+      tl.to(
+        '.s06-p',
+        { scale: 1, opacity: 1, duration: 0.25, stagger: 0.1, ease: 'expo.out' },
+        0.95,
+      );
+
+      tl.to('#s06-a-stage', { scale: 0.52, opacity: 0, duration: 0.28, ease: 'power3.in' }, 1.7);
+
+      tl.to(
+        '.s06-s1',
+        { x: 0, y: 0, rotateY: 10, opacity: 1, duration: 0.5, ease: 'expo.out' },
+        2.04,
+      );
+      tl.to(
+        '.s06-s2',
+        { x: 0, y: 0, rotateY: -10, opacity: 1, duration: 0.5, ease: 'expo.out' },
+        2.08,
+      );
+      tl.to(
+        '.s06-s3',
+        { x: 0, y: 0, rotateY: 8, opacity: 1, duration: 0.5, ease: 'expo.out' },
+        2.12,
+      );
+      tl.to(
+        '.s06-s4',
+        { x: 0, y: 0, rotateY: -8, opacity: 1, duration: 0.5, ease: 'expo.out' },
+        2.16,
+      );
+      tl.to('.s06-s5', { y: 0, rotateX: -4, opacity: 1, duration: 0.5, ease: 'expo.out' }, 2.1);
+      tl.to('#s06-center-pill', { scale: 1, opacity: 1, duration: 0.4, ease: 'expo.out' }, 2.06);
+
+      tl.to('#s06-fan', { scale: 0.35, opacity: 0, duration: 0.42, ease: 'power3.in' }, 4.16);
+      tl.to(
+        '#s06-center-pill',
+        { scale: 0.65, opacity: 0, duration: 0.38, ease: 'power3.in' },
+        4.2,
+      );
+
+      window.__timelines['verified-ship'] = tl;
+    })();
+  </script>
+</template>

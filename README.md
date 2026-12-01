@@ -15,12 +15,12 @@
 
 <p>
   <a href="docs/media/weft-advert.mp4">
-    <img src="docs/media/weft-hero.gif" alt="Weft launch advert — parallel coding agents coordinated through one local-first control plane" width="880" />
+    <img src="docs/media/weft-hero.gif" alt="Team SlopCoder launch film — local-first coordination, live stream, reservation gate, AST overlap detection, and verified merges" width="880" />
   </a>
 </p>
 
 <p>
-  <sub>Generated purely in code via HTML + GSAP (<a href="docs/advert/"><code>docs/advert/</code></a>) · <a href="docs/media/weft-advert.mp4">Watch 1080p 30fps MP4</a></sub>
+  <sub>Team SlopCoder launch film generated purely in code via HyperFrames + GSAP (<a href="docs/advert/"><code>docs/advert/</code></a>) · <a href="docs/media/weft-advert.mp4">Watch 32s 1080p MP4 (2.1 MB)</a></sub>
 </p>
 
 </div>

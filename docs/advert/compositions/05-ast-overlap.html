@@ -1,0 +1,263 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-dark, #090c14);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: #f8fafc;
+    }
+    .s05-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 54%, rgba(79, 70, 229, 0.2) 0%, transparent 52%),
+        var(--color-dark, #090c14);
+    }
+    .s05-svg {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .s05-head {
+      position: absolute;
+      top: 76px;
+      left: 140px;
+      right: 140px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 20px;
+      white-space: nowrap;
+    }
+    .s05-h1 {
+      font-size: 70px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .s05-h2 {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 74px;
+      color: #34d399;
+    }
+    .s05-stage {
+      position: absolute;
+      inset: 0;
+      padding-top: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+    .s05-git-clean {
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: #064e3b;
+      border: 1.5px solid #34d399;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      color: #a7f3d0;
+    }
+    .s05-graph {
+      width: 1580px;
+      display: grid;
+      grid-template-columns: 430px 580px 430px;
+      align-items: center;
+      gap: 70px;
+    }
+    .s05-branch-card {
+      padding: 28px 32px;
+      border-radius: 24px;
+      background: #111624;
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .s05-agent {
+      font-size: 28px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    .s05-branch {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 29px;
+      font-weight: 700;
+      color: #818cf8;
+    }
+    .s05-branch-r {
+      color: #38bdf8;
+    }
+    .s05-path {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: #f8fafc;
+    }
+    .s05-center-node {
+      padding: 34px 36px;
+      border-radius: 28px;
+      background: #111624;
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+      box-shadow: 0 32px 84px rgba(0, 0, 0, 0.5);
+    }
+    .s05-sym {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .s05-alert-pill {
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: var(--color-crimson, #e11d48);
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .s05-impact {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 28px;
+      color: #fda4af;
+    }
+    .s05-portal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 999px;
+      background: var(--color-ground, #f7f8fa);
+    }
+  </style>
+
+  <div id="root" data-composition-id="ast-overlap" data-width="1920" data-height="1080">
+    <div class="s05-bg" data-layout-ignore="true"></div>
+
+    <div id="s05-svg-clip" class="clip" data-start="0" data-duration="4.25">
+      <svg
+        class="s05-svg"
+        viewBox="0 0 1920 1080"
+        fill="none"
+        data-layout-ignore="true"
+        aria-hidden="true"
+      >
+        <path
+          id="s05-c-left"
+          d="M 385 520 C 385 370, 760 350, 860 470"
+          stroke="#818CF8"
+          stroke-width="4.5"
+          stroke-linecap="round"
+        />
+        <path
+          id="s05-c-right"
+          d="M 1535 520 C 1535 370, 1160 350, 1060 470"
+          stroke="#38BDF8"
+          stroke-width="4.5"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <div id="s05-main-clip" class="clip" data-start="0" data-duration="4.3">
+      <div class="s05-head" id="s05-head">
+        <span class="s05-h1">Catch symbol overlap</span>
+        <span class="s05-h2">before merge.</span>
+      </div>
+
+      <div class="s05-stage" id="s05-stage">
+        <div class="s05-git-clean" id="s05-git-clean">git merge-tree · CLEAN</div>
+
+        <div class="s05-graph">
+          <div class="s05-branch-card" id="s05-bl">
+            <div class="s05-agent">Claude Code</div>
+            <div class="s05-branch">feat/oauth-pkce</div>
+            <div class="s05-path">src/auth/session.ts</div>
+          </div>
+
+          <div class="s05-center-node" id="s05-center">
+            <div class="s05-sym">verifySessionToken()</div>
+            <div class="s05-alert-pill" id="s05-alert">L1/L2 AST OVERLAP · 398 ms</div>
+            <div class="s05-impact" id="s05-impact">signature clash · SessionClaims</div>
+          </div>
+
+          <div class="s05-branch-card" id="s05-br">
+            <div class="s05-agent">Codex</div>
+            <div class="s05-branch s05-branch-r">feat/session-rotation</div>
+            <div class="s05-path">src/auth/session.ts</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="s05-portal-clip"
+      class="clip"
+      data-start="4.2"
+      data-duration="0.6"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s05-portal" id="s05-portal" data-layout-ignore="true"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set('#s05-head', { opacity: 0, filter: 'blur(8px)' });
+      gsap.set('#s05-git-clean', { opacity: 0, y: -14 });
+      gsap.set('#s05-bl', { x: -80, opacity: 0 });
+      gsap.set('#s05-br', { x: 80, opacity: 0 });
+      gsap.set('#s05-center', { scale: 0.88, opacity: 0 });
+      gsap.set('#s05-c-left, #s05-c-right', { strokeDasharray: 620, strokeDashoffset: 620 });
+      gsap.set('#s05-alert', { scale: 0.72, opacity: 0 });
+      gsap.set('#s05-impact', { opacity: 0 });
+      gsap.set('#s05-portal', { scale: 0.05, opacity: 0 });
+
+      tl.to(
+        '#s05-head',
+        { opacity: 1, filter: 'blur(0px)', duration: 0.34, ease: 'expo.out' },
+        0.04,
+      );
+      tl.to('#s05-git-clean', { opacity: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 0.2);
+      tl.to('#s05-bl', { x: 0, opacity: 1, duration: 0.45, ease: 'expo.out' }, 0.25);
+      tl.to('#s05-br', { x: 0, opacity: 1, duration: 0.45, ease: 'expo.out' }, 0.28);
+      tl.to('#s05-center', { scale: 1, opacity: 1, duration: 0.42, ease: 'expo.out' }, 0.38);
+
+      tl.to(
+        '#s05-c-left, #s05-c-right',
+        { strokeDashoffset: 0, duration: 0.55, ease: 'power2.inOut' },
+        0.65,
+      );
+
+      tl.to('#s05-center', { borderColor: '#FB7185', duration: 0.22, ease: 'power2.out' }, 1.22);
+      tl.to('#s05-alert', { scale: 1, opacity: 1, duration: 0.3, ease: 'expo.out' }, 1.24);
+      tl.to('#s05-impact', { opacity: 1, duration: 0.28, ease: 'expo.out' }, 1.42);
+
+      tl.to(
+        ['#s05-head', '#s05-stage', '#s05-c-left', '#s05-c-right'],
+        { opacity: 0, duration: 0.2, ease: 'power2.in' },
+        4.16,
+      );
+      tl.to('#s05-portal', { scale: 1.6, opacity: 1, duration: 0.16, ease: 'expo.out' }, 4.2);
+      tl.to('#s05-portal', { scale: 26, duration: 0.42, ease: 'power3.in' }, 4.36);
+
+      window.__timelines['ast-overlap'] = tl;
+    })();
+  </script>
+</template>

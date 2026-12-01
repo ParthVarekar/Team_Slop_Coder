@@ -1,21 +1,54 @@
-# Weft Launch Advert Specification
+# SPEC — Team SlopCoder Launch Advert (v3, Original)
 
-```text
-GOAL:    A developer landing on GitHub immediately understands why uncoordinated coding agents collide and sees Weft's real Mission Control resolve overlap, verify checks, and merge safely — prompting them to try weft.
-OUTPUT:  HyperFrames, 1920 x 1080, 30 fps (plus GitHub README inline 960x540 @ 15fps two-pass palette GIF).
-TIME:    24.0 s x 30 fps = 720 frames (no audio — muted inline README hero; cuts driven by action & visual pacing).
-LOOK:    ground #0d1117 solid canvas (inset shifts to #010409 on end card), card surface #161b22, border #30363d (2px at 1080p);
-         ink #e6edf3 primary, #8b949e muted; accents rationed: #1f6feb/#4493f8 cobalt primary/mark, #3fb950 pass, #d29922 overlap, #f85149 stop;
-         display face Inter 700/900 at 64-104px (-0.03em tracking), body Inter 400/600 >= 28px, mono JetBrains Mono 400/700 >= 24px;
-         medium: dark Mission Control workstation chrome with real Playwright screenshots + enlarged 1.6x callout cards, contact shadow 0 28px 64px rgba(1,4,9,0.72), zero backdrop blur glass slop.
-OBJECTS: dual parallel agent edit lanes (Claude Code + Codex) touching src/auth/session.ts, real captured Weft UI screens (Stream, Conflicts, Validation, Changes Split Diff, Merge & Health), geometric Weft W mark (#1f6feb rounded tile + white monospace W), SVG cursor pointer (96px = 5% height).
-MOTION:  arrive Expo/Power4 out (duration 0.18-0.5s), camera & full-frame pans Power2 inOut (0.45-0.65s), exits Power3 in (0.2-0.3s, 45% shorter than entrances), overlaps at 35% completion; zero drifting headlines once landed.
+GOAL: A developer watching sees chaotic parallel agents turn into disciplined engineering flow and
+thinks "I need Team SlopCoder coordinating my coding agents", then runs `weft start`.
+
+OUTPUT: HyperFrames, 1920 x 1080, 30 fps, `data-motion-blur="on"` (`shutter="180"`).
+
+TIME: 32.0 s x 30 fps = 960 frames. Silent build for muted README GIF autoplay; no BPM grid.
+
+LOOK (100% original identity; WCAG AA verified on all text surfaces):
+
+- Light World (Studio Alabaster): ground `#F7F8FA`, card `#FFFFFF`, hairline `#E2E8F0`, ink `#090B10`
+  (>18:1), muted `#475569` (~7.0:1).
+- Dark World (Deep Graphite): ground `#090C14`, glass `#111624` (`rgba(17,22,36,0.82)`) + border
+  `rgba(255,255,255,0.16)`, ink `#F8FAFC`, soft `#CBD5E1`.
+- Accents:
+  - Verified Emerald: `#047857` text on light (>5.4:1), `#10B981` fill / `#34D399` luminous dark ink.
+  - Electric Indigo: `#4338CA` text on light (>7.1:1), `#4F46E5` mark/button fill, `#818CF8` dark accent.
+  - Signal Crimson: `#E11D48` fill/text on light (>4.6:1), `#FB7185` on dark, `#FFE4E6` pill w/ `#9F1239`.
+- Typography (bundled Google Fonts): `Outfit` 400/600/700, `Playfair Display` italic 500/600,
+  `JetBrains Mono` 500/700. Every readable text element >= 28 px at 1080p.
+
+OBJECTS: Original geometric woven `{ // }` indigo-emerald brand emblem, 3D oblique editor windows
+w/ animated I-beam code selection & overwrite bar, 5-thread tangled-to-parallel Bezier SVG weave, 3D
+oblique living dashboard w/ animated SVG latency sparkline + live counting telemetry, macro Sync
+Decision Shield & lease TTL track, living SVG AST symbol overlap graph, animated progress-bar check
+matrix (`0 -> 997`), 3D perspective fan of 5 real Mission Control screenshots (`assets/ui-*.png`),
+dark CLI CTA pill (`$ weft start`).
+
+MOTION:
+
+- 3D camera sweeps via `transformPerspective: 1400–1500` (`rotateY`/`rotateX`/`scale`) with GSAP
+  `expo.out` entrances (`0.4–0.6s`), `power2.inOut` sweeps, and `power3.in` causal dives/whips.
+- Deterministic GSAP timelines (`window.__timelines[id]`); CSS `transform` never placed on GSAP
+  targets; `.clip` wrappers never tween `display`/`visibility`/`autoAlpha`.
+
 SHOTS:
-  01-collision     frames 000-135 (0.0-4.5s)  Two agent tracks edit verifySessionToken() simultaneously -> #d29922/#f85149 overlap seam -> HTTP 422 evidence_required lock -> vertical #1f6feb seam wipe into Scene 2.
-  02-control-plane frames 135-285 (4.5-9.5s)  #1f6feb seam opens Mission Control shell; real Stream+Inspector screenshot (ui-stream.png) lands at 1560px wide, pans smoothly into grouped Claude/Codex stream + Comments; 0.73ms p50 badge holds.
-  03-conflicts     frames 285-435 (9.5-14.5s) Horizontal whip-cut brings Conflicts screenshot (ui-conflicts.png); enlarged File Overlap + verifySessionToken symbol warning panel elevates 1.65x while "Catch conflicts before merge" holds still.
-  04-verify-diff   frames 435-585 (14.5-19.5s) Circular iris reveal from top bar into Validation (ui-validation.png -> 2/2 passed) -> split wipe across Split Diff (ui-changes.png) & Merge Health (ui-merge-health.png).
-  05-payoff-end    frames 585-720 (19.5-24.0s) Ground floods #010409; SVG cursor moves in and clicks the geometric Weft W emblem (apps/ui favicon shape), cobalt fill expands cleanly, WEFT wordmark + CLI CTA (`weft start`) wipe in and hold rock-steady for 2.4s.
-BANNED:  black empty void with tiny cards, glowing orbs/neon particles, purple mesh gradients, tilted 3D screenshots, cream paper serif clichés, numbered "01/02" decoration badges, corner-docked logo, infinite bounce/floating idle loops, generic fade-up on every beat, unverified benchmark claims.
-QA:      Verify frames at 0.0s (frame 0 thumbnail), 1.8s (collision + title), 3.6s (422 lock), 5.2s (seam reveal), 7.5s (stream punch-in), 12.0s (conflicts + 1.65x panel), 16.0s (validation -> diff wipe), 20.4s (cursor click), 22.8s (end card hold); run check --json, snapshot --review, plus full phone width 360px legibility inspection.
-```
+
+| #   | Time      | Act / Hero Move                                                  | Read                                                     | Hand-off                                      |
+| --- | --------- | ---------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------- |
+| 1   | 0.0–4.6   | Baseline snap -> 3D winged dual editors + I-beam sweep           | "Five agents. One repo. Zero coordination."              | Graphite center portal dive                   |
+| 2   | 4.6–8.8   | 5 tangled Bezier threads align -> woven `{ // }` mark & name     | "Fast agents shouldn't ship faster slop. Team SlopCoder" | Alabaster expansion burst                     |
+| 3   | 8.8–14.2  | 3D oblique dashboard sweeps flat, sparkline draws `0->0.62ms`    | "Every agent. One live stream."                          | Cursor clicks Antigravity row -> zoom-through |
+| 4   | 14.2–18.8 | Live PreToolUse types into macro gate -> Shield snaps DENY       | "File reserved? Blocked before edit."                    | 3D backward pitch into Graphite               |
+| 5   | 18.8–23.6 | 2 branch Bezier curves draw into center AST symbol clash         | "Catch symbol overlap before merge."                     | Emerald-alabaster center bloom                |
+| 6   | 23.6–28.2 | Cursor clicks validate (`0->997`) -> 3D fan of 5 UI screens      | "Done means proven. Zero guesswork. Clean merges."       | Screens collapse into mark                    |
+| 7   | 28.2–32.0 | Woven `{ // }` mark + Team SlopCoder + `$ weft start` hold 2.75s | "Team SlopCoder / $ weft start"                          | Hold (`data-hold="true"`)                     |
+
+BANNED: Copying reference lens ring, sunset peach bands, lime arrow button, `Showreel` opener,
+flat 2D slide transitions, card-over-card text occlusion, `< 28px` text, `#8A90A0` low contrast.
+
+QA: t=0.0 (sharp frame 0), 2.8 (3D winged IDE clash), 6.8 (woven mark + Team SlopCoder), 11.4 (3D
+dashboard mid-sweep + 0.62ms chart), 16.6 (macro DENY gate), 21.2 (AST Bezier clash), 25.0 (live
+checks `997 passed`), 27.0 (3D 5-screen fan), 30.2 (end card + `$ weft start`).

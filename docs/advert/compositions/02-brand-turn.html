@@ -1,0 +1,321 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-dark, #090c14);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: #f8fafc;
+    }
+    .s02-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 22% 24%, rgba(79, 70, 229, 0.24) 0%, transparent 48%),
+        radial-gradient(circle at 78% 76%, rgba(16, 185, 129, 0.18) 0%, transparent 48%),
+        var(--color-dark, #090c14);
+    }
+    .s02-weave-svg {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .s02-sweep {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 8px;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        #34d399 25%,
+        #818cf8 75%,
+        transparent 100%
+      );
+      box-shadow: 0 0 32px rgba(52, 211, 153, 0.65);
+    }
+    .s02-copy-stage {
+      position: absolute;
+      inset: 0;
+      padding: 108px 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s02-turn-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      text-align: center;
+      padding: 26px 48px;
+      border-radius: 28px;
+      background: rgba(9, 12, 20, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .s02-turn-soft {
+      font-size: 76px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      color: #cbd5e1;
+    }
+    .s02-turn-main {
+      font-size: 76px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .s02-turn-slop {
+      font-family: var(--font-serif, 'Playfair Display', serif);
+      font-style: italic;
+      font-weight: 600;
+      font-size: 82px;
+      color: #fb7185;
+    }
+    .s02-brand-stage {
+      position: absolute;
+      inset: 0;
+      padding: 108px 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+    }
+    .s02-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      padding: 28px 46px;
+      border-radius: 36px;
+      background: rgba(9, 12, 20, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 32px 84px rgba(0, 0, 0, 0.55);
+    }
+    .s02-emblem {
+      width: 148px;
+      height: 148px;
+      border-radius: 34px;
+      background: linear-gradient(135deg, #4f46e5 0%, #10b981 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .s02-emblem svg {
+      width: 96px;
+      height: 96px;
+      display: block;
+    }
+    .s02-name-box {
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 8px 0;
+    }
+    .s02-name {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 18px;
+      font-size: 110px;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+    }
+    .s02-name-a {
+      color: #ffffff;
+    }
+    .s02-name-b {
+      color: #34d399;
+    }
+    .s02-sub {
+      padding: 14px 34px;
+      border-radius: 999px;
+      background: rgba(9, 12, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 34px;
+      font-weight: 400;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .s02-portal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 999px;
+      background: var(--color-ground, #f7f8fa);
+    }
+  </style>
+
+  <div id="root" data-composition-id="brand-turn" data-width="1920" data-height="1080">
+    <div class="s02-bg" data-layout-ignore="true"></div>
+
+    <div id="s02-threads-clip" class="clip" data-start="0" data-duration="3.8">
+      <svg
+        class="s02-weave-svg"
+        viewBox="0 0 1920 1080"
+        data-layout-ignore="true"
+        aria-hidden="true"
+      >
+        <g id="s02-tangled" fill="none" stroke-width="4" stroke-linecap="round" opacity="0.55">
+          <path
+            class="s02-tb"
+            stroke="#818CF8"
+            d="M-40 220 C 420 680, 760 80, 1280 540 S 1680 180, 1960 440"
+          />
+          <path
+            class="s02-tb"
+            stroke="#34D399"
+            d="M-40 820 C 360 220, 820 880, 1240 260 S 1640 760, 1960 320"
+          />
+          <path
+            class="s02-tb"
+            stroke="#38BDF8"
+            d="M-40 440 C 520 120, 860 760, 1340 420 S 1680 840, 1960 660"
+          />
+          <path
+            class="s02-tb"
+            stroke="#FBBF24"
+            d="M-40 660 C 480 920, 920 140, 1380 780 S 1720 180, 1960 540"
+          />
+          <path
+            class="s02-tb"
+            stroke="#FB7185"
+            d="M-40 320 C 440 780, 980 280, 1440 660 S 1760 420, 1960 780"
+          />
+        </g>
+        <g id="s02-lanes" fill="none" stroke-width="3" stroke-linecap="round" opacity="0.5">
+          <line class="s02-ln" x1="0" y1="220" x2="1920" y2="220" stroke="#818CF8" />
+          <line class="s02-ln" x1="0" y1="300" x2="1920" y2="300" stroke="#34D399" />
+          <line class="s02-ln" x1="0" y1="780" x2="1920" y2="780" stroke="#38BDF8" />
+          <line class="s02-ln" x1="0" y1="860" x2="1920" y2="860" stroke="#FBBF24" />
+        </g>
+      </svg>
+      <div class="s02-sweep" id="s02-sweep" data-layout-ignore="true"></div>
+    </div>
+
+    <div id="s02-turn-clip" class="clip" data-start="0.02" data-duration="1.65">
+      <div class="s02-copy-stage">
+        <div class="s02-turn-line" id="s02-turn-line">
+          <span class="s02-turn-soft">Unchecked agents</span>
+          <span class="s02-turn-main">ship</span>
+          <span class="s02-turn-slop">slop.</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="s02-brand-clip" class="clip" data-start="1.62" data-duration="2.2">
+      <div class="s02-brand-stage" id="s02-brand-stage">
+        <div class="s02-lockup" id="s02-lockup">
+          <div class="s02-emblem" id="s02-emblem">
+            <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+              <path
+                class="s02-mark-p"
+                d="M26 24 L14 48 L26 72"
+                stroke="#FFFFFF"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                class="s02-mark-p"
+                d="M40 70 L56 26"
+                stroke="#FFFFFF"
+                stroke-width="8"
+                stroke-linecap="round"
+              />
+              <path
+                class="s02-mark-p"
+                d="M70 24 L82 48 L70 72"
+                stroke="#FFFFFF"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="s02-name-box" id="s02-name-box">
+            <div class="s02-name" id="s02-name">
+              <span class="s02-name-a">Team</span>
+              <span class="s02-name-b">SlopCoder</span>
+            </div>
+          </div>
+        </div>
+        <div class="s02-sub" id="s02-sub">Control plane for coding agents</div>
+      </div>
+    </div>
+
+    <div
+      id="s02-portal-clip"
+      class="clip"
+      data-start="3.65"
+      data-duration="0.55"
+      data-layout-allow-overflow="true"
+    >
+      <div class="s02-portal" id="s02-portal" data-layout-ignore="true"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set('.s02-tb', { strokeDasharray: 2600, strokeDashoffset: 2600 });
+      gsap.set('.s02-ln', { strokeDasharray: 1920, strokeDashoffset: 1920 });
+      gsap.set('.s02-mark-p', { strokeDasharray: 160, strokeDashoffset: 160 });
+      gsap.set('#s02-sweep', { x: -40, opacity: 0 });
+      gsap.set('#s02-turn-line', { opacity: 0, filter: 'blur(8px)', scale: 0.96 });
+      gsap.set('#s02-lockup', { scale: 0.84, opacity: 0 });
+      gsap.set('#s02-name-box', { width: 0 });
+      gsap.set('#s02-sub', { opacity: 0, filter: 'blur(6px)' });
+      gsap.set('#s02-portal', { scale: 0.05, opacity: 0 });
+
+      tl.to(
+        '.s02-tb',
+        { strokeDashoffset: 0, duration: 1.25, stagger: 0.06, ease: 'power2.out' },
+        0,
+      );
+      tl.to(
+        '#s02-turn-line',
+        { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.36, ease: 'expo.out' },
+        0.05,
+      );
+      tl.to(
+        '#s02-turn-line',
+        { opacity: 0, filter: 'blur(8px)', duration: 0.22, ease: 'power2.in' },
+        1.42,
+      );
+
+      tl.to('#s02-sweep', { x: 1960, opacity: 1, duration: 0.65, ease: 'power2.inOut' }, 1.35);
+      tl.to('#s02-tangled', { opacity: 0.1, duration: 0.35, ease: 'power2.inOut' }, 1.45);
+      tl.to(
+        '.s02-ln',
+        { strokeDashoffset: 0, duration: 0.65, stagger: 0.05, ease: 'power2.out' },
+        1.45,
+      );
+
+      tl.to('#s02-lockup', { scale: 1, opacity: 1, duration: 0.36, ease: 'expo.out' }, 1.56);
+      tl.to(
+        '.s02-mark-p',
+        { strokeDashoffset: 0, duration: 0.4, stagger: 0.06, ease: 'expo.out' },
+        1.62,
+      );
+      tl.to('#s02-name-box', { width: 880, duration: 0.44, ease: 'power2.inOut' }, 1.66);
+      tl.to('#s02-sub', { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'expo.out' }, 1.82);
+
+      tl.to('#s02-brand-stage', { opacity: 0, duration: 0.2, ease: 'power2.in' }, 3.6);
+      tl.to('#s02-portal', { scale: 1.6, opacity: 1, duration: 0.16, ease: 'expo.out' }, 3.65);
+      tl.to('#s02-portal', { scale: 26, duration: 0.38, ease: 'power3.in' }, 3.81);
+
+      window.__timelines['brand-turn'] = tl;
+    })();
+  </script>
+</template>

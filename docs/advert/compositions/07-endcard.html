@@ -1,0 +1,184 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground, #f7f8fa);
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      color: var(--color-ink, #090b10);
+    }
+    .s07-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground, #f7f8fa);
+      background-image: radial-gradient(rgba(9, 11, 16, 0.08) 1.5px, transparent 1.5px);
+      background-size: 36px 36px;
+    }
+    .s07-h1 {
+      position: absolute;
+      top: 320px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(67, 56, 202, 0.22);
+    }
+    .s07-h2 {
+      position: absolute;
+      top: 460px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: rgba(67, 56, 202, 0.22);
+    }
+    .s07-stage {
+      position: absolute;
+      inset: 0;
+      padding: 108px 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    .s07-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+    .s07-emblem {
+      width: 140px;
+      height: 140px;
+      border-radius: 32px;
+      background: linear-gradient(135deg, #4f46e5 0%, #10b981 100%);
+      box-shadow: 0 24px 56px rgba(79, 70, 229, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .s07-emblem svg {
+      width: 90px;
+      height: 90px;
+      display: block;
+    }
+    .s07-name-box {
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 8px 0;
+    }
+    .s07-name {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 18px;
+      font-size: 112px;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+    }
+    .s07-na {
+      color: var(--color-ink, #090b10);
+    }
+    .s07-nb {
+      color: var(--color-indigo, #4338ca);
+    }
+    .s07-cli {
+      padding: 22px 48px;
+      border-radius: 22px;
+      background: var(--color-dark, #090c14);
+      border: 2px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 24px 56px rgba(9, 12, 20, 0.2);
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 40px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .s07-prompt {
+      color: #34d399;
+    }
+    .s07-providers {
+      font-size: 30px;
+      font-weight: 400;
+      color: var(--color-muted, #475569);
+      text-align: center;
+    }
+  </style>
+
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div class="s07-bg" data-layout-ignore="true"></div>
+    <div class="s07-h1" id="s07-h1" data-layout-ignore="true"></div>
+    <div class="s07-h2" id="s07-h2" data-layout-ignore="true"></div>
+
+    <div id="s07-main-clip" class="clip" data-start="0" data-duration="3.8" data-hold="true">
+      <div class="s07-stage">
+        <div class="s07-lockup">
+          <div class="s07-emblem" id="s07-emblem">
+            <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+              <path
+                d="M26 24 L14 48 L26 72"
+                stroke="#FFFFFF"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path d="M40 70 L56 26" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" />
+              <path
+                d="M70 24 L82 48 L70 72"
+                stroke="#FFFFFF"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="s07-name-box" id="s07-name-box">
+            <div class="s07-name" id="s07-name">
+              <span class="s07-na">Team</span>
+              <span class="s07-nb">SlopCoder</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="s07-cli" id="s07-cli">
+          <span class="s07-prompt">$</span>
+          <span data-var-text="cta-command">weft start</span>
+        </div>
+
+        <div class="s07-providers" id="s07-providers">
+          Claude Code · Codex · Antigravity · Cursor · Qoder · OpenCode
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set('#s07-h1, #s07-h2', { scaleX: 0 });
+      gsap.set('#s07-emblem', { scale: 0.5, opacity: 0.5 });
+      gsap.set('#s07-name-box', { width: 0 });
+      gsap.set('#s07-name', { opacity: 0 });
+      gsap.set('#s07-cli', { scale: 0.88, opacity: 0 });
+      gsap.set('#s07-providers', { opacity: 0 });
+
+      tl.to(
+        ['#s07-h1', '#s07-h2'],
+        { scaleX: 1, duration: 0.45, stagger: 0.06, ease: 'expo.out' },
+        0,
+      );
+      tl.to('#s07-emblem', { scale: 1, opacity: 1, duration: 0.4, ease: 'expo.out' }, 0);
+      tl.to('#s07-name-box', { width: 880, duration: 0.42, ease: 'power2.inOut' }, 0.08);
+      tl.to('#s07-name', { opacity: 1, duration: 0.24, ease: 'expo.out' }, 0.14);
+
+      tl.to('#s07-cli', { scale: 1, opacity: 1, duration: 0.42, ease: 'expo.out' }, 0.36);
+      tl.to('#s07-providers', { opacity: 1, duration: 0.32, ease: 'expo.out' }, 0.54);
+
+      window.__timelines['endcard'] = tl;
+    })();
+  </script>
+</template>
